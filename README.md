@@ -207,11 +207,13 @@ APIと運用スクリプトはNode.jsで `.ts` を直接実行します。相対
 
 ### Felix IdP の初期化
 
-新規DBで `npm run db:deploy` を実行し、`felix_idp` スキーマを作成します。旧版とはスキーマ名と移行履歴が異なります。旧版のDBに直接適用しても、既存ユーザーやクライアントは引き継がれません。
+新規DBで `npm run db:deploy` を実行すると、[0000_init](apps/api/prisma/migrations/0000_init/migration.sql) が `felix_idp` スキーマにテーブルと制約を作成し、既定の Production 環境を登録します。
+
+統合前の9本を適用したDBに初期SQLを再実行しないでください。既存DBを引き継ぐ場合はバックアップを取得し、スキーマ・権限・初期データが一致することを確認した上で、移行用の接続先に対して `npx prisma migrate resolve --applied 0000_init` を実行してください。
 
 移行ロールと実行ロールが別の環境では、実行ロールのテーブル権限も確認してください。`DashboardMember` と `ManagedEnvironment` はSELECT・INSERT・UPDATE、`DashboardSession` はSELECT・INSERT・DELETE、`DashboardEmailCode` はSELECT・INSERT・UPDATE・DELETEを使用します。
 
-組織を管理する実行ロールには、`CustomerOrganization` の作成・参照に加え、詳細・メタデータ・認証設定の更新と空の組織の削除が必要です。外部ユーザーの所属を変更するには、`CustomerOrganizationExternalMember` の `role`・`customRoleSlug`・`inactiveAt` も更新できるようにします。既存の書き込み用ロールには `20261216065500_organization_runtime_privileges` で対象列の権限を追加します。独自のロールを使う場合は、同じ列の権限を `has_column_privilege` で確認してください。
+組織を管理する実行ロールには、`CustomerOrganization` の作成・参照に加え、詳細・メタデータ・認証設定の更新と空の組織の削除が必要です。外部ユーザーの所属を変更するには、`CustomerOrganizationExternalMember` の `role`・`customRoleSlug`・`inactiveAt` も更新できるようにします。初期SQLは対象の書き込み用ロールに列単位の権限を追加します。独自のロールを使う場合は、同じ列の権限を `has_column_privilege` で確認してください。
 
 ### 更新・復元
 
