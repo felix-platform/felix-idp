@@ -182,7 +182,16 @@ IdP自体のstg版とprod版を運用する場合は、版ごとに管理画面�
 
 保存するのはメタデータを除いた96×96のWebP画像です。写真を取得できないときは保存済みの画像を維持し、未取得なら頭文字を表示します。画像の配信は管理画面に限定します。
 
-現時点のIDトークンはプロバイダ別の安定した `sub` を返します。業務権限や既存アカウントとの紐づけは接続アプリ側で管理します。同一メールアドレスでの自動統合は今後の対象です。
+## 接続アプリのメール照合
+
+認可コードフローで `scope=openid email` を要求すると、メールがあるユーザーの署名付きIDトークンに `email` と真偽値の `email_verified` が入ります。`openid` だけでは両方とも含みません。`sub` は引き続きIdPのアカウントを識別します。招待の `felix.invitation` も併用できます。
+
+- アプリ用のメール確認コードやパスワード再設定コードを正しく入力すると、そのアカウントの確認状態を保存します。招待を通じて本人確認の上で新規登録した場合も確認済みです。
+- ユーザーを作成しただけの場合や、パスワードしか確認していない場合は未確認です。既存アカウントも最初は未確認となります。メール送信を構成し、本人が一度メールコードでログインするか、確認コードを使ってパスワードを再設定してください。
+- 外部OIDCでは検証済みの上流トークンに有効な `email` と `email_verified: true` がある場合にだけ確認済みとします。`preferred_username`、SAML属性、ディレクトリの登録情報だけでは確認済みにしません。
+- [Felix SDK](https://github.com/felix-platform/felix) の `usernameField: "email"` を使うアプリは、アプリのDBにメールとロールを独立して登録できます。通常ログインとユーザー事前登録のどちらにも環境APIの読み取り権限は不要です。アプリ側で利用者を無効化してからメールを別人に割り当ててください。
+
+`npm run build` 後、移行済みの使い捨てDBを `FELIX_TEST_DATABASE_URL` に指定して `npm run test:email` を実行すると、実際の署名付きトークンでメールの有無と確認状態を検証します。テスト用のクライアントとユーザーを作成し、コードはテスト内で受け取ります。
 
 ## ディレクトリ構成
 
@@ -207,7 +216,7 @@ APIと運用スクリプトはNode.jsで `.ts` を直接実行します。相対
 
 ### Felix IdP の初期化
 
-新規DBで `npm run db:deploy` を実行すると、[0000_init](apps/api/prisma/migrations/0000_init/migration.sql) が `felix_idp` スキーマにテーブルと制約を作成し、既定の Production 環境を登録します。
+新規DBで `npm run db:deploy` を実行すると、[0000_init](apps/api/prisma/migrations/0000_init/migration.sql) が `felix_idp` スキーマにテーブルと制約を作成し、既定の Production 環境を登録します。[0001_verified_email](apps/api/prisma/migrations/0001_verified_email/migration.sql) はアプリ用のローカル・外部アカウントに `emailVerified` を追加します。旧版を使用中の場合もAPI更新前に `npm run db:deploy` を実行してください。
 
 統合前の9本を適用したDBに初期SQLを再実行しないでください。既存DBを引き継ぐ場合はバックアップを取得し、スキーマ・権限・初期データが一致することを確認した上で、移行用の接続先に対して `npx prisma migrate resolve --applied 0000_init` を実行してください。
 

@@ -29,6 +29,7 @@ export async function checkDatabaseReadiness(db: Database) {
     SELECT "UserInvitation"."role", "CustomerOrganizationMember"."joinedAt", "CustomerOrganizationExternalMember"."joinedAt",
       "OidcClient"."environmentReadAccess", "OidcClient"."maxSessionSeconds", "CustomerOrganization"."requireSso",
       "CustomerOrganizationMember"."inactiveAt", "CustomerOrganizationExternalMember"."customRoleSlug", "PasswordAccount"."createdAt",
+      "PasswordAccount"."emailVerified", "ExternalAccount"."emailVerified",
       "ExternalAccount"."createdAt", "ExternalAccount"."avatar", "DashboardMember"."avatar",
       "CustomerOrganization"."externalId" FROM "felix_idp"."OidcClient",
       "felix_idp"."PasswordAccount", "felix_idp"."ExternalAccount",

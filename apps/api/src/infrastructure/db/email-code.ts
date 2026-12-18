@@ -43,6 +43,13 @@ export function createEmailCodeRepository(db: Database, { dashboard = false } = 
       },
       incrementAttempts: (id: string) => update(id, { attempts: { increment: 1 } }),
       consumeCode: (id: string) => update(id, { codeHash: null }),
+      async verifyAddress(id: string, authVersion: number, email: string) {
+        if (dashboard || id === pendingRegistration) return;
+        await tx.passwordAccount.updateMany({
+          where: { id, email, authVersion, disabledAt: null, isAdmin: false, emailVerified: false },
+          data: { emailVerified: true },
+        });
+      },
     };
   }
 

@@ -9,6 +9,7 @@
   "scripts": {
     "postinstall": "prisma generate",
     "typecheck": "tsc -p apps/api && tsc --noEmit -p apps/web",
+    "test:email": "node --test apps/api/tests/email.ts",
     "build": "npm run typecheck && vite build apps/web",
     "start": "node --env-file-if-exists=.env apps/api/src/start.ts",
     "db:deploy": "prisma migrate deploy",

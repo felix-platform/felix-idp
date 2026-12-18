@@ -1,16 +1,16 @@
 import type { Database } from "./environment.ts";
 import type { Prisma, ExternalLogin } from "@prisma/client";
-import { isActiveAccount } from "./accounts.ts";
+import { findActiveAccount } from "./accounts.ts";
 
 export function createSignInRepository(db: Database) {
   return {
-    isActiveAccount: (subject: string, authVersion?: number) => isActiveAccount(db, subject, authVersion),
+    findActiveAccount: (subject: string, authVersion?: number) => findActiveAccount(db, subject, authVersion),
     rememberExternalAccount(identity: Prisma.ExternalAccountUncheckedCreateInput) {
       return db.$transaction(async tx => {
         const created = await tx.externalAccount.createMany({ data: [identity], skipDuplicates: true });
-        if (!created.count && identity.avatar) await tx.externalAccount.updateMany({
+        if (!created.count) await tx.externalAccount.updateMany({
           where: { id: identity.id, provider: identity.provider, disabledAt: null },
-          data: { avatar: identity.avatar },
+          data: { avatar: identity.avatar ?? undefined, email: identity.email, emailVerified: identity.emailVerified },
         });
       });
     },

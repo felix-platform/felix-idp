@@ -79,6 +79,7 @@ model PasswordAccount {
   factorVersion Int @default(0)
   id                String         @id @default(uuid())
   email             String
+  emailVerified     Boolean        @default(false)
   passwordHash      String?
   failures          Int            @default(0)
   lockedUntil       DateTime?      @db.Timestamptz(3)
@@ -196,6 +197,7 @@ model ExternalAccount {
   id         String    @id
   provider   String
   email      String?
+  emailVerified Boolean @default(false)
   name       String?
   avatar     Bytes?
   disabledAt DateTime? @db.Timestamptz(3)

@@ -1,4 +1,5 @@
 import { dashboardPaths } from "../../domain/dashboard-paths.ts";
+import { normalizeEmail } from "../../domain/identity.ts";
 import { gatewayFor, gatewayScope } from "../../infrastructure/auth/gateway.ts";
 import { directoryApi } from "./directory.ts";
 import type { Next } from "hono";
@@ -32,7 +33,7 @@ const signInPath = "/sign-in";
 const adminApiPath = "/admin/api";
 const sessionScope = "felix.session";
 const invitationScope = "felix.invitation";
-const applicationScopes = [sessionScope, invitationScope];
+const applicationScopes = ["email", sessionScope, invitationScope];
 const hasSessionScope = (token: { scopes: ReadonlySet<string> }) => token.scopes.has(sessionScope);
 // Only the adapter can supply this metadata. Dynamic client registration is off.
 function clientPolicy(client?: Client): SessionPolicy {
@@ -73,7 +74,7 @@ function createHandler({
     scopes: ["openid", ...applicationScopes, environmentReadScope, ...(gateway.clients.size ? [gatewayScope] : [])],
     // Include requested claims in the signed ID token of the code flow.
     conformIdTokenClaims: false,
-    claims: { openid: ["sub"], [invitationScope]: ["felix_invitation"] },
+    claims: { openid: ["sub"], email: ["email", "email_verified"], [invitationScope]: ["felix_invitation"] },
     subjectTypes: ["public"],
     features: {
       devInteractions: { enabled: false },
@@ -154,16 +155,20 @@ function createHandler({
         if (!policy.allowed) throw new errors.AccessDenied("organization network policy");
         context.state.requireMfa = policy.required && !context.oidc.session?.amr?.includes("mfa");
       }
-      if (!await signIn.accountCanSignIn(accountId)) return undefined;
+      const account = await signIn.findAccount(accountId);
+      if (!account) return undefined;
       return {
         accountId,
         async claims(use, scope) {
-          if (use === "id_token" && scope.split(" ").includes(invitationScope) && typeof clientId === "string"
+          const scopes = scope.split(" ");
+          const email = scopes.includes("email") && normalizeEmail(account.email);
+          const claims = { sub: accountId, ...(email && { email, email_verified: account.emailVerified }) };
+          if (use === "id_token" && scopes.includes(invitationScope) && typeof clientId === "string"
             && token && "sessionUid" in token && token.sessionUid) {
             const invitation = await invitationSignIn.claim(accountId, clientId, token.sessionUid);
-            if (invitation) return { sub: accountId, felix_invitation: invitation };
+            if (invitation) return { ...claims, felix_invitation: invitation };
           }
-          return { sub: accountId };
+          return claims;
         },
       };
     },
@@ -361,7 +366,7 @@ function createHandler({
       if (typeof interaction.params.client_id !== "string" || !await appSecurity.canAccess(interaction.session.accountId, interaction.params.client_id)) {
         return finish(c, { error: "access_denied" });
       }
-      if (!await signIn.accountCanSignIn(interaction.session.accountId)) {
+      if (!await signIn.findAccount(interaction.session.accountId)) {
         return finish(c, { error: "access_denied" });
       }
       // Only grant application scopes requested by this registered client.

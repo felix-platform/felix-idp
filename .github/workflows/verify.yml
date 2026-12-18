@@ -38,6 +38,9 @@ jobs:
       - run: npm ci
       - run: npm run db:deploy
       - run: npm run build
+      - run: npm run test:email
+        env:
+          FELIX_TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20.19.0

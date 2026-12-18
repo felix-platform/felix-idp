@@ -70,7 +70,7 @@ export function invitationRepository(db: Transaction) {
     }),
     withSessionWriter: <T>(save: () => Promise<T>) => sessionWriter.run(db, save),
     register: (email: string, passwordHash: string | null) => db.passwordAccount.create({
-      data: { email, passwordHash }, select: { id: true, authVersion: true },
+      data: { email, emailVerified: true, passwordHash }, select: { id: true, authVersion: true },
     }),
     async accept(invite: Pick<UserInvitation, "id" | "organizationId" | "role">, accountId: string, clientId: string, now: Date) {
       const claimed = await db.userInvitation.updateMany({

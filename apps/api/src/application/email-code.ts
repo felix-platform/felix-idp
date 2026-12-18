@@ -86,7 +86,9 @@ export function createEmailCodes({ repository, key, sendCode, available = async 
         }
         await tx.consumeCode(id);
         const account = await tx.findAccount(email, scope);
-        return account?.id === current.accountId && account.authVersion === current.authVersion ? account : null;
+        if (account?.id !== current.accountId || account.authVersion !== current.authVersion) return null;
+        await tx.verifyAddress(account.id, account.authVersion, email);
+        return account;
       });
     },
   };

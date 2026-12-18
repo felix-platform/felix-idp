@@ -21,18 +21,18 @@ export async function bootstrapPasswordState(db: Transaction) {
   return { active: members.length > 0, needsPassword: members.some(member => !member.passwordHash) };
 }
 
-export async function isActiveAccount(db: Transaction, subject: string, authVersion?: number) {
+export function findActiveAccount(db: Transaction, subject: string, authVersion?: number) {
+  const select = { email: true, emailVerified: true };
   if (subject.startsWith("password:")) {
-    return Boolean(await db.passwordAccount.findFirst({
+    return db.passwordAccount.findFirst({
       where: { id: subject.slice("password:".length), disabledAt: null, authVersion, isAdmin: false },
-      select: { id: true },
-    }));
+      select,
+    });
   }
-  const account = await db.externalAccount.findFirst({
+  return db.externalAccount.findFirst({
     where: { id: subject, disabledAt: null },
-    select: { id: true },
+    select,
   });
-  return Boolean(account);
 }
 
 export async function revokeAccountAccess(db: Transaction, subject: string) {
