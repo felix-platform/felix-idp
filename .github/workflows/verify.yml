@@ -1,0 +1,48 @@
+name: Verify IdP
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: idp
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: aiquis_idp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U idp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://idp:test-only@localhost:5432/aiquis_idp
+      TZ: Asia/Tokyo
+      PGTZ: Asia/Tokyo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:deploy
+      - run: npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - run: npm ci --prefix sdk
+      - run: npm run build --prefix sdk
+      - run: docker build -t felix-idp:test .

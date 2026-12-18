@@ -1,0 +1,696 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["aiquis_idp"]
+}
+
+// Display data only. OIDC records remain the sole authority for session validity.
+model SessionHistory {
+  environmentId String @default("default")
+  environment   ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  subject       String
+  sessionHash   String @db.Char(64)
+  startedAt     DateTime @db.Timestamptz(3)
+  expiresAt     DateTime @db.Timestamptz(3)
+  methods       String[]
+  clients       String[]
+  organizationId String?
+  ipAddress     String? @db.VarChar(45)
+  userAgent     String? @db.VarChar(512)
+
+  @@id([environmentId, subject, startedAt, sessionHash])
+  @@index([expiresAt])
+  @@schema("aiquis_idp")
+}
+
+model OidcRecord {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  kind       String
+  id         String
+  payload    Json
+  expiresAt  DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  grantId    String?
+  uid        String?
+  userCode   String?
+
+  @@id([environmentId, kind, id])
+  @@index([expiresAt])
+  @@index([environmentId, kind, grantId])
+  @@index([environmentId, kind, uid])
+  @@index([environmentId, kind, userCode])
+  @@schema("aiquis_idp")
+}
+
+model ExternalLogin {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  state         String   @id
+  interactionId String
+  provider      String
+  nonce         String
+  verifier      String
+  expiresAt     DateTime @db.Timestamptz(3)
+  configVersion String?
+
+  @@index([expiresAt])
+  @@index([environmentId])
+  @@schema("aiquis_idp")
+}
+
+model PasswordAccount {
+  firstName String? @db.VarChar(100)
+  lastName String? @db.VarChar(100)
+  externalId String? @db.VarChar(64)
+  metadata Json @default("{}")
+
+  @@unique([environmentId, externalId])
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  recoveryHashes String[] @default([])
+  totp String?
+  lastStep Int?
+  credentialId String?
+  passkey Json?
+  factorVersion Int @default(0)
+  id                String         @id @default(uuid())
+  email             String
+  passwordHash      String?
+  failures          Int            @default(0)
+  lockedUntil       DateTime?      @db.Timestamptz(3)
+  isAdmin           Boolean        @default(false)
+  microsoftIdentity String?
+  googleIdentity    String?
+  disabledAt        DateTime?      @db.Timestamptz(3)
+  authVersion       Int            @default(0)
+  createdAt         DateTime?      @default(now()) @db.Timestamptz(3)
+  adminSessions     AdminSession[]
+
+  directoryUser DirectoryUser?
+  organizations CustomerOrganizationMember[]
+
+  @@unique([environmentId, email])
+  @@unique([environmentId, microsoftIdentity])
+  @@unique([environmentId, googleIdentity])
+  @@unique([environmentId, credentialId])
+  @@unique([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model AdminSession {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tokenHash   String          @id
+  accountId   String
+  authVersion Int
+  expiresAt   DateTime        @db.Timestamptz(3)
+  account     PasswordAccount @relation(fields: [environmentId, accountId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@index([environmentId])
+  @@schema("aiquis_idp")
+}
+
+model DashboardMember {
+  recoveryHashes String[] @default([])
+  role              String @default("admin")
+  totp              String?
+  lastStep          Int?
+  passkey           Json?
+  credentialId      String? @unique
+  id                String               @id @default(uuid())
+  email             String               @unique
+  displayName       String?            @db.VarChar(100)
+  avatar            Bytes?
+  passwordHash      String?
+  failures          Int                  @default(0)
+  lockedUntil       DateTime?            @db.Timestamptz(3)
+  disabledAt        DateTime?            @db.Timestamptz(3)
+  authVersion       Int                  @default(0)
+  microsoftIdentity String?              @unique
+  googleIdentity    String?              @unique
+  sessions          DashboardSession[]
+  emailCodes        DashboardEmailCode[]
+
+  @@schema("aiquis_idp")
+}
+
+model DashboardSession {
+  replacingFactor Boolean @default(false)
+  sessionId String @unique @default(uuid())
+  startedAt DateTime @default(now()) @db.Timestamptz(3)
+  pending Boolean @default(false)
+  challenge String?
+  challengeUntil DateTime? @db.Timestamptz(3)
+  attempts Int @default(0)
+  tokenHash   String          @id
+  memberId    String
+  authVersion Int
+  expiresAt   DateTime        @db.Timestamptz(3)
+  member      DashboardMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([expiresAt])
+  @@schema("aiquis_idp")
+}
+
+model DashboardEmailCode {
+  id          String          @id
+  requestId   String
+  contextHash String
+  accountId   String
+  authVersion Int
+  codeHash    String?
+  attempts    Int
+  sends       Int
+  sentAt      DateTime        @db.Timestamptz(3)
+  validUntil  DateTime        @db.Timestamptz(3)
+  expiresAt   DateTime        @db.Timestamptz(3)
+  account     DashboardMember @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@schema("aiquis_idp")
+}
+
+model ExternalAccount {
+  firstName String? @db.VarChar(100)
+  lastName String? @db.VarChar(100)
+  externalId String? @db.VarChar(64)
+  metadata Json @default("{}")
+
+  @@unique([environmentId, externalId])
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  recoveryHashes String[] @default([])
+  totp String?
+  lastStep Int?
+  credentialId String?
+  passkey Json?
+  factorVersion Int @default(0)
+  id         String    @id
+  provider   String
+  email      String?
+  name       String?
+  avatar     Bytes?
+  disabledAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime? @default(now()) @db.Timestamptz(3)
+
+  organizations CustomerOrganizationExternalMember[]
+
+  @@unique([environmentId, credentialId])
+  @@unique([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+enum OrganizationRole {
+  member
+  admin
+
+  @@schema("aiquis_idp")
+}
+
+enum AccessMode {
+  all
+  members
+  admins
+
+  @@schema("aiquis_idp")
+}
+
+model ClientOrganization {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  clientId       String
+  organizationId String
+  client         OidcClient           @relation(fields: [environmentId, clientId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+  organization   CustomerOrganization @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([clientId, organizationId])
+  @@index([organizationId])
+  @@index([environmentId])
+  @@schema("aiquis_idp")
+}
+
+model OidcClient {
+  createdAt DateTime? @default(now())
+  draft Boolean @default(false)
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  accessMode AccessMode @default(all)
+  allowedOrganizations ClientOrganization[]
+  initiateLoginUrl String?
+  signOutRedirectUris String[] @default([])
+  signUpUrl String?
+  invitationUrl String?
+  passwordResetUrl String?
+  maxSessionSeconds Int @default(3600)
+  idleTimeoutSeconds Int?
+  accessTokenSeconds Int?
+  allowedOrigins String[] @default([])
+  apiKeys ScopedApiKey[]
+  appSessions ApplicationSession[]
+  invitations UserInvitation[]
+  previousSecret String?
+  previousUntil DateTime? @db.Timestamptz(3)
+  id                    String   @id
+  name                  String
+  redirectUris          String[]
+  secret                String
+  environmentReadAccess Boolean  @default(false)
+
+  @@unique([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model EnvironmentApiKey {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id        String   @id @default(uuid())
+  name      String   @db.VarChar(100)
+  tokenHash String   @unique
+  suffix    String   @db.VarChar(4)
+  createdAt DateTime @default(now())
+
+  @@index([environmentId, createdAt, id])
+  @@schema("aiquis_idp")
+}
+
+model OrganizationIdentity {
+  id String @id @default(uuid())
+  environmentId String @default("default")
+  organizationId String
+  organization CustomerOrganization @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Restrict)
+  externalId String
+  email String
+  name String?
+  active Boolean @default(true)
+  subject String @unique
+  @@unique([organizationId, externalId])
+  @@unique([organizationId, email])
+  @@schema("aiquis_idp")
+}
+
+model OrganizationGroup {
+  id String @id @default(uuid())
+  environmentId String @default("default")
+  organizationId String
+  organization CustomerOrganization @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Cascade)
+  externalId String?
+  displayName String
+  members String[] @default([])
+  role OrganizationRole @default(member)
+  @@unique([organizationId, externalId])
+  @@unique([organizationId, displayName])
+  @@schema("aiquis_idp")
+}
+
+model CustomerOrganization {
+  requireSso Boolean @default(false)
+  jitEnabled Boolean @default(false)
+  customRoles CustomRole[]
+  apiKeys ScopedApiKey[]
+  metadata Json @default("{}")
+  identities OrganizationIdentity[]
+  groups OrganizationGroup[]
+  directoryHash String?
+  originConnection Boolean? @unique
+  directoryUpdatedAt DateTime?
+  entraTenant String?
+  signingCertificate String?
+
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  clientAccess ClientOrganization[]
+  networks String[] @default([])
+  requireMfa Boolean @default(false)
+  id        String   @id @default(uuid())
+  name      String   @db.VarChar(100)
+  domains   String[] @default([])
+  createdAt DateTime @default(now())
+  externalId String? @db.VarChar(64)
+  invites   UserInvitation[]
+  members   CustomerOrganizationMember[]
+  externalMembers CustomerOrganizationExternalMember[]
+
+  @@index([environmentId, createdAt, id])
+  @@unique([environmentId, externalId])
+  @@unique([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model UserInvitation {
+  role String @default("member") @db.VarChar(64)
+  clientId String?
+  client OidcClient? @relation(fields: [environmentId, clientId], references: [environmentId, id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([environmentId, clientId])
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id             String                @id @default(uuid())
+  email          String
+  organizationId String?
+  tokenHash      String                @unique @db.Char(64)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime              @db.Timestamptz(3)
+  acceptedAt     DateTime?             @db.Timestamptz(3)
+  revokedAt      DateTime?             @db.Timestamptz(3)
+  lastSentAt     DateTime?             @db.Timestamptz(3)
+  lastAttemptAt  DateTime              @default(now()) @db.Timestamptz(3)
+  organization   CustomerOrganization? @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([environmentId, createdAt, id])
+  @@index([environmentId, email, organizationId])
+  @@schema("aiquis_idp")
+}
+
+model CustomerOrganizationMember {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  role           OrganizationRole @default(member)
+  joinedAt       DateTime? @default(now()) @db.Timestamptz(3)
+  inactiveAt     DateTime? @db.Timestamptz(3)
+  customRoleSlug String? @db.VarChar(64)
+  customRole     CustomRole? @relation(fields: [organizationId, customRoleSlug], references: [organizationId, slug], onDelete: Restrict, onUpdate: NoAction)
+  apiKeys        ScopedApiKey[]
+  @@index([organizationId, customRoleSlug])
+  organizationId String
+  accountId      String
+  organization   CustomerOrganization @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+  account        PasswordAccount      @relation(fields: [environmentId, accountId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([organizationId, accountId])
+  @@index([accountId])
+  @@index([environmentId])
+  @@schema("aiquis_idp")
+}
+
+model CustomerOrganizationExternalMember {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  role           OrganizationRole @default(member)
+  joinedAt       DateTime? @default(now()) @db.Timestamptz(3)
+  inactiveAt     DateTime? @db.Timestamptz(3)
+  customRoleSlug String? @db.VarChar(64)
+  customRole     CustomRole? @relation(fields: [organizationId, customRoleSlug], references: [organizationId, slug], onDelete: Restrict, onUpdate: NoAction)
+  apiKeys        ScopedApiKey[]
+  @@index([organizationId, customRoleSlug])
+  organizationId String
+  accountId      String
+  organization   CustomerOrganization @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+  account        ExternalAccount      @relation(fields: [environmentId, accountId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([organizationId, accountId])
+  @@index([accountId])
+  @@index([environmentId])
+  @@schema("aiquis_idp")
+}
+
+model LoginMethod {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id           String
+  enabled      Boolean
+  clientId     String?
+  clientSecret String?
+  tenantId     String?
+  version      String  @default(uuid())
+
+  @@id([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model EmailLoginCode {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id          String
+  requestId   String
+  contextHash String
+  accountId   String
+  authVersion Int
+  codeHash    String?
+  attempts    Int
+  sends       Int
+  sentAt      DateTime @db.Timestamptz(3)
+  validUntil  DateTime @db.Timestamptz(3)
+  expiresAt   DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@id([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model SmtpSettings {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id       String
+  host     String
+  port     Int
+  username String
+  password String
+  from     String
+
+  @@id([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model GraphMailSettings {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id           String
+  enabled      Boolean
+  tenantId     String
+  clientId     String
+  clientSecret String
+  from         String
+  version      String  @default(uuid())
+
+  @@id([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model EmailProviderSettings {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id         String
+  from       String
+  region     String?
+  username   String?
+  accountId  String?
+  credential String
+  activeSlot String?
+
+  @@unique([environmentId, activeSlot])
+  @@id([environmentId, id])
+  @@schema("aiquis_idp")
+}
+
+model AuditEvent {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  action    String
+  actor     String?
+  target    String?
+
+  @@index([environmentId, createdAt, id])
+  @@index([environmentId, actor, createdAt])
+  @@schema("aiquis_idp")
+}
+
+model ConsoleOrganization {
+  id       String           @id @default(uuid())
+  name     String           @unique
+  projects ConsoleProject[]
+
+  @@schema("aiquis_idp")
+}
+
+model ConsoleProject {
+  id             String               @id @default(uuid())
+  name           String
+  organizationId String
+  organization   ConsoleOrganization  @relation(fields: [organizationId], references: [id])
+  environments   ConsoleEnvironment[]
+  managedEnvironments ManagedEnvironment[]
+
+  @@unique([organizationId, name])
+  @@schema("aiquis_idp")
+}
+
+enum ConsoleEnvironmentKind {
+  production
+  nonproduction
+
+  @@schema("aiquis_idp")
+}
+
+model ConsoleEnvironment {
+  issuer    String         @id
+  name      String
+  kind      ConsoleEnvironmentKind?
+  projectId String
+  project   ConsoleProject @relation(fields: [projectId], references: [id])
+
+  @@unique([projectId, name])
+  @@schema("aiquis_idp")
+}
+
+model DirectoryUser {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  accountId  String          @id
+  externalId String?
+  name       String?
+  account    PasswordAccount @relation(fields: [environmentId, accountId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([environmentId, externalId])
+  @@unique([environmentId, accountId])
+  @@schema("aiquis_idp")
+}
+
+model SamlCacheEntry {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id        String   @id
+  flow      String
+  value     String
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([flow, expiresAt])
+  @@index([environmentId])
+  @@schema("aiquis_idp")
+}
+
+model IpAllowlist {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  requireMfa Boolean @default(false)
+  scope    String
+  networks String[] @default([])
+
+  @@id([environmentId, scope])
+  @@schema("aiquis_idp")
+}
+
+// The original issuer keeps its stable ID and all existing foreign keys.
+// Standalone deployments do not need a console project.
+model ManagedEnvironment {
+  id          String                 @id
+  clientId    String                 @unique @default(dbgenerated("('client_'::text || replace((gen_random_uuid())::text, '-'::text, ''::text))"))
+  name        String                 @db.VarChar(100)
+  kind        ConsoleEnvironmentKind
+  projectId   String?
+  project     ConsoleProject?        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  keyMaterial String?
+  createdAt   DateTime               @default(now()) @db.Timestamptz(3)
+
+  apiKeys ScopedApiKey[]
+  mailEvents UserMailEvent[]
+  oidcRecordRows OidcRecord[]
+  sessionHistory SessionHistory[]
+  externalLoginRows ExternalLogin[]
+  passwordAccountRows PasswordAccount[]
+  adminSessionRows AdminSession[]
+  externalAccountRows ExternalAccount[]
+  clientOrganizationRows ClientOrganization[]
+  oidcClientRows OidcClient[]
+  environmentApiKeyRows EnvironmentApiKey[]
+  customerOrganizationRows CustomerOrganization[]
+  userInvitationRows UserInvitation[]
+  customerOrganizationMemberRows CustomerOrganizationMember[]
+  customerOrganizationExternalMemberRows CustomerOrganizationExternalMember[]
+  loginMethodRows LoginMethod[]
+  emailLoginCodeRows EmailLoginCode[]
+  smtpSettingsRows SmtpSettings[]
+  graphMailSettingsRows GraphMailSettings[]
+  emailProviderSettingsRows EmailProviderSettings[]
+  auditEventRows AuditEvent[]
+  directoryUserRows DirectoryUser[]
+  samlCacheEntryRows SamlCacheEntry[]
+  ipAllowlistRows IpAllowlist[]
+
+  @@unique([projectId, name])
+  @@schema("aiquis_idp")
+}
+
+model CustomRole {
+  environmentId String @default("default")
+  organizationId String
+  organization CustomerOrganization @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+  slug String @db.VarChar(64)
+  name String @db.VarChar(80)
+  description String @db.VarChar(256)
+  permissions String[]
+  members CustomerOrganizationMember[]
+  externalMembers CustomerOrganizationExternalMember[]
+
+  @@id([organizationId, slug])
+  @@index([environmentId, organizationId])
+  @@schema("aiquis_idp")
+}
+
+// A user key belongs to a specific membership and disappears on removal.
+model ScopedApiKey {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id String @id @default(uuid())
+  clientId String?
+  client OidcClient? @relation(fields: [environmentId, clientId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+  organizationId String?
+  organization CustomerOrganization? @relation(fields: [environmentId, organizationId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+  localAccountId String?
+  externalAccountId String?
+  localMember CustomerOrganizationMember? @relation(fields: [organizationId, localAccountId], references: [organizationId, accountId], onDelete: Cascade, onUpdate: NoAction)
+  externalMember CustomerOrganizationExternalMember? @relation(fields: [organizationId, externalAccountId], references: [organizationId, accountId], onDelete: Cascade, onUpdate: NoAction)
+  name String @db.VarChar(100)
+  tokenHash String @unique @db.Char(64)
+  suffix String @db.VarChar(4)
+  permissions String[]
+  createdBy String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime? @db.Timestamptz(3)
+  lastUsedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+
+  @@index([environmentId, clientId, createdAt])
+  @@index([environmentId, organizationId, createdAt])
+  @@index([localAccountId, organizationId])
+  @@index([externalAccountId, organizationId])
+  @@schema("aiquis_idp")
+}
+
+model ApplicationSession {
+  environmentId String @default("default")
+  clientId String
+  client OidcClient @relation(fields: [environmentId, clientId], references: [environmentId, id], onDelete: Cascade, onUpdate: NoAction)
+  sessionUid String
+  authenticatedAt DateTime @db.Timestamptz(3)
+  lastSeenAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@id([environmentId, clientId, sessionUid])
+  @@index([expiresAt])
+  @@schema("aiquis_idp")
+}
+
+// Delivery metadata only. A new invite may predate the account itself.
+model UserMailEvent {
+  environmentId String @default("default")
+  environment ManagedEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id String @id @default(uuid())
+  subject String?
+  recipient String
+  kind String
+  sent Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([environmentId, subject, createdAt])
+  @@index([environmentId, recipient, createdAt])
+  @@schema("aiquis_idp")
+}

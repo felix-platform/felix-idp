@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+secrets/
+.DS_Store
+sdk/examples/*.mjs
