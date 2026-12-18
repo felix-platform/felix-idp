@@ -43,7 +43,7 @@ BEGIN
         EXECUTE format('REVOKE ALL ON "felix_idp"."WebhookEndpoint" FROM %I', role_name);
     END LOOP;
     FOR role_name IN SELECT rolname FROM pg_roles
-        WHERE rolname IN ('felix_idp_prod_mode', 'erpboost_idp_stg')
+        WHERE rolname = 'felix_idp_prod_mode'
         AND has_table_privilege(oid, 'felix_idp."WebhookDelivery"', 'UPDATE')
     LOOP
         EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON "felix_idp"."WebhookEndpoint" TO %I', role_name);

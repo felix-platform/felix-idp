@@ -180,7 +180,7 @@ BEGIN
             EXECUTE format('REVOKE ALL ON "felix_idp".%I FROM %I', resource, role_name);
         END LOOP;
         FOR role_name IN SELECT rolname FROM pg_roles
-            WHERE rolname IN ('felix_idp_prod_mode', 'erpboost_idp_stg', 'felix_idp_stg')
+            WHERE rolname IN ('felix_idp_prod_mode', 'felix_idp_stg')
             AND has_table_privilege(oid, 'felix_idp."OidcClient"', 'UPDATE')
         LOOP
             EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON "felix_idp".%I TO %I', resource, role_name);

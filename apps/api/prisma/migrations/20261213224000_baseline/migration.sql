@@ -1,9 +1,8 @@
--- Check before BEGIN so Prisma reports the upgrade instructions on a wrong target.
+-- Check before BEGIN so Prisma reports a clear error on a wrong target.
 DO $baseline$
 BEGIN
-    IF to_regnamespace('erpboost_idp') IS NOT NULL
-       OR to_regclass('felix_idp."OidcRecord"') IS NOT NULL THEN
-        RAISE EXCEPTION 'Existing IdP database detected. Follow the baseline upgrade steps in README.md.';
+    IF to_regclass('felix_idp."OidcRecord"') IS NOT NULL THEN
+        RAISE EXCEPTION 'Existing IdP database detected. Use an empty database for initial setup.';
     END IF;
 END
 $baseline$;
@@ -712,20 +711,6 @@ BEGIN
         WHERE rolname = 'felix_idp_prod_mode' AND has_schema_privilege(oid, 'felix_idp', 'USAGE')
     ) THEN
         GRANT SELECT, INSERT, UPDATE ON "felix_idp"."ManagedEnvironment" TO felix_idp_prod_mode;
-    END IF;
-
-    IF EXISTS (
-        SELECT FROM pg_roles
-        WHERE rolname = 'erpboost_idp_stg'
-          AND has_schema_privilege(oid, 'felix_idp', 'USAGE')
-          AND has_table_privilege(oid, 'felix_idp."PasswordAccount"', 'SELECT')
-          AND has_table_privilege(oid, 'felix_idp."AdminSession"', 'INSERT')
-    ) THEN
-        REVOKE ALL ON "felix_idp"."DashboardMember", "felix_idp"."DashboardSession",
-            "felix_idp"."DashboardEmailCode" FROM erpboost_idp_stg;
-        GRANT SELECT, INSERT, UPDATE ON "felix_idp"."DashboardMember" TO erpboost_idp_stg;
-        GRANT SELECT, INSERT, DELETE ON "felix_idp"."DashboardSession" TO erpboost_idp_stg;
-        GRANT SELECT, INSERT, UPDATE, DELETE ON "felix_idp"."DashboardEmailCode" TO erpboost_idp_stg;
     END IF;
 END
 $permissions$;

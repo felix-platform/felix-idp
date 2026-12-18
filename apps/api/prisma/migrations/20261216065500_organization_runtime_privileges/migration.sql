@@ -9,7 +9,7 @@ DECLARE
 BEGIN
   FOR app_role IN
     SELECT oid, rolname FROM pg_roles
-    WHERE rolname IN ('felix_idp_prod_mode', 'erpboost_idp_stg', 'felix_idp_stg')
+    WHERE rolname IN ('felix_idp_prod_mode', 'felix_idp_stg')
       AND has_table_privilege(oid, 'felix_idp."OidcClient"', 'UPDATE')
   LOOP
     IF has_table_privilege(app_role.oid, 'felix_idp."CustomerOrganization"', 'INSERT') THEN

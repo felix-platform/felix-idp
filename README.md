@@ -16,8 +16,6 @@ npm run keys:generate
 
 `.env` にDB接続と `IDP_CONFIG_ENCRYPTION_KEY` を設定します。暗号鍵は `openssl rand -hex 32` で環境ごとに生成し、再デプロイ時も引き継ぎます。接続アプリの初期登録と外部ログインの環境変数は、DBに接続アプリ向けの設定がない場合に使われます。
 
-旧版のDBを引き継ぐ場合は、初回だけ[既存DBの移行](#既存dbの移行)を先に行ってください。
-
 IdPのテーブルとPrismaのマイグレーション履歴は `felix_idp` スキーマに置きます。マイグレーション専用の接続先は、同じデータベースを指す `DIRECT_URL` に指定できます。
 
 ```sh
@@ -214,8 +212,6 @@ APIと運用スクリプトはNode.jsで `.ts` を直接実行します。相対
 移行ロールと実行ロールが別の環境では、実行ロールのテーブル権限も確認してください。`DashboardMember` と `ManagedEnvironment` はSELECT・INSERT・UPDATE、`DashboardSession` はSELECT・INSERT・DELETE、`DashboardEmailCode` はSELECT・INSERT・UPDATE・DELETEを使用します。
 
 組織を管理する実行ロールには、`CustomerOrganization` の作成・参照に加え、詳細・メタデータ・認証設定の更新と空の組織の削除が必要です。外部ユーザーの所属を変更するには、`CustomerOrganizationExternalMember` の `role`・`customRoleSlug`・`inactiveAt` も更新できるようにします。既存の書き込み用ロールには `20261216065500_organization_runtime_privileges` で対象列の権限を追加します。独自のロールを使う場合は、同じ列の権限を `has_column_privilege` で確認してください。
-
-旧名称の環境から更新する場合、新しいSDKは `openid felix.session` を要求します。旧版のSDK向けに `erpboost.session` も受け付けます。ブラウザの管理画面用Cookieは新しい名前で発行するため、切り替え後は再ログインしてください。
 
 ### 更新・復元
 

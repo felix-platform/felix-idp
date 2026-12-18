@@ -30,11 +30,10 @@ import { signInHint } from "./sign-in-hint.ts";
 
 const signInPath = "/sign-in";
 const adminApiPath = "/admin/api";
-// Keep old SDKs working while connected applications switch to felix.session.
-const sessionScopes = ["felix.session", "erpboost.session"];
+const sessionScope = "felix.session";
 const invitationScope = "felix.invitation";
-const applicationScopes = [...sessionScopes, invitationScope];
-const hasSessionScope = (token: { scopes: ReadonlySet<string> }) => sessionScopes.some(scope => token.scopes.has(scope));
+const applicationScopes = [sessionScope, invitationScope];
+const hasSessionScope = (token: { scopes: ReadonlySet<string> }) => token.scopes.has(sessionScope);
 // Only the adapter can supply this metadata. Dynamic client registration is off.
 function clientPolicy(client?: Client): SessionPolicy {
   return (client as (Client & { felix_policy?: SessionPolicy }) | undefined)?.felix_policy

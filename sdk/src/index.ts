@@ -246,6 +246,6 @@ export class FelixIdp extends DirectoryClient {
   async isSessionActive(accessToken: string, subject: string): Promise<boolean> {
     const result = await this.introspectAccessToken(accessToken);
     return result.active && result.subject === subject
-      && (result.scopes.includes(sessionScope) || result.scopes.includes("erpboost.session"));
+      && result.scopes.includes(sessionScope);
   }
 }
