@@ -6,7 +6,7 @@ export function useInvitationUpdates(refresh: () => void) {
   const onUpdate = useEffectEvent(refresh);
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
-    const updates = new BroadcastChannel("aiquis:invitations");
+    const updates = new BroadcastChannel("felix:invitations");
     channel.current = updates;
     updates.onmessage = () => onUpdate();
     return () => {

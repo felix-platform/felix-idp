@@ -30,14 +30,14 @@ import { signInHint } from "./sign-in-hint.ts";
 
 const signInPath = "/sign-in";
 const adminApiPath = "/admin/api";
-// Keep old SDKs working while connected applications switch to aiquis.session.
-const sessionScopes = ["aiquis.session", "erpboost.session"];
-const invitationScope = "aiquis.invitation";
+// Keep old SDKs working while connected applications switch to felix.session.
+const sessionScopes = ["felix.session", "erpboost.session"];
+const invitationScope = "felix.invitation";
 const applicationScopes = [...sessionScopes, invitationScope];
 const hasSessionScope = (token: { scopes: ReadonlySet<string> }) => sessionScopes.some(scope => token.scopes.has(scope));
 // Only the adapter can supply this metadata. Dynamic client registration is off.
 function clientPolicy(client?: Client): SessionPolicy {
-  return (client as (Client & { aiquis_policy?: SessionPolicy }) | undefined)?.aiquis_policy
+  return (client as (Client & { felix_policy?: SessionPolicy }) | undefined)?.felix_policy
     ?? { maxSessionSeconds: signInSessionSeconds, idleTimeoutSeconds: null, accessTokenSeconds: null, allowedOrigins: [] };
 }
 
@@ -69,12 +69,12 @@ function createHandler({
   ));
   const provider = new Provider(issuerId(issuer), {
     adapter,
-    extraClientMetadata: { properties: ["aiquis_policy"], validator: () => {} },
+    extraClientMetadata: { properties: ["felix_policy"], validator: () => {} },
     clientBasedCORS: (_context, origin, client) => clientPolicy(client).allowedOrigins.includes(origin),
     scopes: ["openid", ...applicationScopes, environmentReadScope, ...(gateway.clients.size ? [gatewayScope] : [])],
     // Include requested claims in the signed ID token of the code flow.
     conformIdTokenClaims: false,
-    claims: { openid: ["sub"], [invitationScope]: ["aiquis_invitation"] },
+    claims: { openid: ["sub"], [invitationScope]: ["felix_invitation"] },
     subjectTypes: ["public"],
     features: {
       devInteractions: { enabled: false },
@@ -162,7 +162,7 @@ function createHandler({
           if (use === "id_token" && scope.split(" ").includes(invitationScope) && typeof clientId === "string"
             && token && "sessionUid" in token && token.sessionUid) {
             const invitation = await invitationSignIn.claim(accountId, clientId, token.sessionUid);
-            if (invitation) return { sub: accountId, aiquis_invitation: invitation };
+            if (invitation) return { sub: accountId, felix_invitation: invitation };
           }
           return { sub: accountId };
         },
@@ -210,7 +210,7 @@ function createHandler({
   const index = readFileSync(resolve(assets, "index.html"), "utf8");
   const adminIndex = index.replace("<html ", '<html class="dark" ');
   const secure = issuer.protocol === "https:";
-  const adminFlowCookie = (name: string) => `${secure ? "__Host-" : ""}aiquis-idp-admin-${name}`;
+  const adminFlowCookie = (name: string) => `${secure ? "__Host-" : ""}felix-idp-admin-${name}`;
   const adminFlowCookieOptions = { path: "/", secure, httpOnly: true, sameSite: "Lax" } as const;
   const appHint = signInHint(loginUrl, secure);
   const getInteraction = (c: HttpContext) => provider.interactionDetails(c.env.incoming, c.env.outgoing);
@@ -221,7 +221,7 @@ function createHandler({
     return asJson ? c.json({ redirect: location }) : c.redirect(location, 303);
   }
 
-  const factorCookie = (secure ? "__Secure-aiquis-factor" : "aiquis-factor") + suffix;
+  const factorCookie = (secure ? "__Secure-felix-factor" : "felix-factor") + suffix;
   const factorOptions = { path: loginUrl, secure, httpOnly: true, sameSite: "Strict", maxAge: 300 } as const;
   type LoginOptions = { authVersion?: number; method?: string; asJson?: boolean; verified?: boolean; codes?: string[] };
   async function finishLogin(c: HttpContext, interaction: Interaction, accountId: string,

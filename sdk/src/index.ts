@@ -15,7 +15,7 @@ import {
   tokenIntrospection,
 } from "openid-client";
 
-const sessionScope = "aiquis.session";
+const sessionScope = "felix.session";
 const flowValue = /^[A-Za-z0-9_-]{43}$/;
 const authorizationState = /^[A-Za-z0-9_.-]{43,4096}$/;
 
@@ -185,7 +185,7 @@ export class FelixIdp extends DirectoryClient {
     const flow = { state: randomState(), nonce: randomNonce(), verifier: randomPKCECodeVerifier() };
     const url = buildAuthorizationUrl(this.configuration, {
       redirect_uri: this.redirectUri.href,
-      scope: `openid ${sessionScope}${requestInvitation ? " aiquis.invitation" : ""}`,
+      scope: `openid ${sessionScope}${requestInvitation ? " felix.invitation" : ""}`,
       state: flow.state,
       nonce: flow.nonce,
       code_challenge: createHash("sha256").update(flow.verifier).digest("base64url"),
@@ -217,7 +217,7 @@ export class FelixIdp extends DirectoryClient {
     if (!subject || !tokens.id_token || !tokens.expires_in || tokens.expires_in <= 0) {
       throw new Error("Felix IdP returned an incomplete authentication result");
     }
-    const invitation = acceptedInvitation(claims.aiquis_invitation);
+    const invitation = acceptedInvitation(claims.felix_invitation);
     return { subject, idToken: tokens.id_token, accessToken: tokens.access_token, expiresIn: tokens.expires_in,
       ...(invitation && { invitation }) };
   }

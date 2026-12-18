@@ -43,7 +43,7 @@ const clientActionDescriptions = {
   create: "同じ環境のユーザーと組織を共有します。作成後にリダイレクトURLを設定できます。",
   delete: "この操作は取り消せません。確認のためアプリケーション名を入力してください。",
   rename: "管理画面で表示する名前を変更します。",
-  rotate: "切り替え期間中に接続アプリのAIQUIS_IDP_CLIENT_SECRETを更新してください。",
+  rotate: "切り替え期間中に接続アプリのFELIX_IDP_CLIENT_SECRETを更新してください。",
   "environment-access": "許可すると、このアプリはOAuth 2.0のアクセストークンで、選択中の環境のユーザー一覧とアプリ一覧を読み取れます。",
 };
 export function useApplications(enabled = true) {

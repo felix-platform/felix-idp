@@ -30,14 +30,14 @@ export async function checkDatabaseReadiness(db: Database) {
       "OidcClient"."environmentReadAccess", "OidcClient"."maxSessionSeconds", "CustomerOrganization"."requireSso",
       "CustomerOrganizationMember"."inactiveAt", "CustomerOrganizationExternalMember"."customRoleSlug", "PasswordAccount"."createdAt",
       "ExternalAccount"."createdAt", "ExternalAccount"."avatar", "DashboardMember"."avatar",
-      "CustomerOrganization"."externalId" FROM "aiquis_idp"."OidcClient",
-      "aiquis_idp"."PasswordAccount", "aiquis_idp"."ExternalAccount",
-      "aiquis_idp"."OidcRecord", "aiquis_idp"."DashboardMember",
-      "aiquis_idp"."DashboardSession", "aiquis_idp"."DashboardEmailCode", "aiquis_idp"."EnvironmentApiKey",
-      "aiquis_idp"."EmailProviderSettings", "aiquis_idp"."CustomerOrganization",
-      "aiquis_idp"."UserInvitation", "aiquis_idp"."CustomerOrganizationMember",
-      "aiquis_idp"."CustomerOrganizationExternalMember", "aiquis_idp"."ScopedApiKey",
-      "aiquis_idp"."SessionHistory", "aiquis_idp"."CustomRole", "aiquis_idp"."ApplicationSession", "aiquis_idp"."UserMailEvent" LIMIT 0
+      "CustomerOrganization"."externalId" FROM "felix_idp"."OidcClient",
+      "felix_idp"."PasswordAccount", "felix_idp"."ExternalAccount",
+      "felix_idp"."OidcRecord", "felix_idp"."DashboardMember",
+      "felix_idp"."DashboardSession", "felix_idp"."DashboardEmailCode", "felix_idp"."EnvironmentApiKey",
+      "felix_idp"."EmailProviderSettings", "felix_idp"."CustomerOrganization",
+      "felix_idp"."UserInvitation", "felix_idp"."CustomerOrganizationMember",
+      "felix_idp"."CustomerOrganizationExternalMember", "felix_idp"."ScopedApiKey",
+      "felix_idp"."SessionHistory", "felix_idp"."CustomRole", "felix_idp"."ApplicationSession", "felix_idp"."UserMailEvent" LIMIT 0
   `;
 }
 

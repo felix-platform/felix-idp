@@ -5,8 +5,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 type EnvironmentTarget = { issuer: string; name: string; kind: "production" | "nonproduction"; token: string };
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
-const environmentHeader = "x-aiquis-environment";
-const actorHeader = "x-aiquis-admin-actor";
+const environmentHeader = "x-felix-environment";
+const actorHeader = "x-felix-admin-actor";
 export const internalAdminPath = "/admin/internal";
 
 export function selectedEnvironment(request: HonoRequest) {

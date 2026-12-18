@@ -73,10 +73,10 @@ export function createAdminApi({ projects, resolveEnvironment, security, service
   const { environments, inboundToken, defaultIssuer = issuerId(issuer), includeLocal = defaultIssuer === issuer.origin } = adminEnvironments;
   const api = new Hono<HttpEnv>();
   const secure = issuer.protocol === "https:";
-  const cookieName = secure ? "__Secure-aiquis-idp-admin" : "aiquis-idp-admin";
+  const cookieName = secure ? "__Secure-felix-idp-admin" : "felix-idp-admin";
   const cookieOptions = { path: "/admin", secure, httpOnly: true, sameSite: "Strict" as const };
   const adminHint = signInHint("/admin/api", secure);
-  const emailCookie = secure ? "__Secure-aiquis-idp-admin-email" : "aiquis-idp-admin-email";
+  const emailCookie = secure ? "__Secure-felix-idp-admin-email" : "felix-idp-admin-email";
   const emailCookieOptions = { ...cookieOptions, path: "/admin/api", maxAge: 300 };
   const emailContext = (c: HttpContext) => {
     const value = getCookie(c, emailCookie);
@@ -118,7 +118,7 @@ export function createAdminApi({ projects, resolveEnvironment, security, service
   });
 
   api.get("/login-methods", async c => c.json({ ...await service.signInMethods(), ...adminHint.read(c) }));
-  const samlCookie = secure ? "__Host-aiquis-idp-dashboard-saml" : "aiquis-idp-dashboard-saml";
+  const samlCookie = secure ? "__Host-felix-idp-dashboard-saml" : "felix-idp-dashboard-saml";
   const samlOptions = { path: "/", secure, httpOnly: true, sameSite: secure ? "None" : "Lax" } as const;
   api.post("/saml", c => beginSaml(c, false));
   async function beginSaml(c: HttpContext, test: boolean) {

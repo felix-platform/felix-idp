@@ -48,7 +48,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     admin: initialAdmin(env),
     adminEnvironments: readAdminEnvironments(env, issuer),
     saml: readSamlConfig(env, issuer),
-    client: redirectUri && { id: env.IDP_CLIENT_ID || "aiquis-idp", secret: clientSecret, redirectUri: redirectUri.href },
+    client: redirectUri && { id: env.IDP_CLIENT_ID || "felix-idp", secret: clientSecret, redirectUri: redirectUri.href },
     consoleEnvironment: {
       organizationName: env.IDP_ORGANIZATION_NAME || "Felix",
       projectName: env.IDP_PROJECT_NAME || "Felix IdP",

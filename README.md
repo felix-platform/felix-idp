@@ -18,7 +18,7 @@ npm run keys:generate
 
 旧版のDBを引き継ぐ場合は、初回だけ[既存DBの移行](#既存dbの移行)を先に行ってください。
 
-IdPのテーブルとPrismaのマイグレーション履歴は `aiquis_idp` スキーマに置きます。マイグレーション専用の接続先は、同じデータベースを指す `DIRECT_URL` に指定できます。
+IdPのテーブルとPrismaのマイグレーション履歴は `felix_idp` スキーマに置きます。マイグレーション専用の接続先は、同じデータベースを指す `DIRECT_URL` に指定できます。
 
 ```sh
 npm run db:deploy
@@ -147,7 +147,7 @@ IdP自体のstg版とprod版を運用する場合は、版ごとに管理画面�
 
 - 管理画面のユーザー招待は、環境内で最初に作成した下書き以外のアプリに紐づきます。招待の再送時にも同じアプリを使い、対象の組織とロールで利用できることを承諾時にも確認します。承諾後は「招待承諾後のURL」、次に「ログイン開始URL」の順に使用します。両方が空ならIdPでログイン完了を表示します。アプリには認可コードフローを開始するページを指定してください。招待トークンは渡しません。
 - 組織への招待では、一般向けメールサービス（`free-email-domains` 収録のドメイン）は宛先と完全一致、企業メールはドメインの完全一致が必要です。組織の指定がない招待では別ドメインも使えます。招待は7日間有効です。送信から5分以内に元の宛先で新規登録する場合、招待メールでアドレスを確認します。別のアドレスや5分経過後の新規登録では追加で確認コードを送ります。
-- 既存アカウントは有効なメール認証またはパスワードで本人確認します。組織のIP制限と多要素認証を適用し、SSO必須の組織にはこのメール招待から参加できません。接続アプリは承諾後の認可コードフローで `aiquis.invitation` を要求すると、署名済みIDトークンの `aiquis_invitation` で承諾ID、本人確認済みメールアドレス、招待先の組織とロールを取得できます。[SDKの利用方法](sdk/README.md)を参照してください。
+- 既存アカウントは有効なメール認証またはパスワードで本人確認します。組織のIP制限と多要素認証を適用し、SSO必須の組織にはこのメール招待から参加できません。接続アプリは承諾後の認可コードフローで `felix.invitation` を要求すると、署名済みIDトークンの `felix_invitation` で承諾ID、本人確認済みメールアドレス、招待先の組織とロールを取得できます。[SDKの利用方法](sdk/README.md)を参照してください。
 - 認証後のコールバックとログアウト後の `post_logout_redirect_uri` はそれぞれ登録します。先頭が既定です。`<issuer>/sign-in/start?client_id=<client_id>` は登録済みのログイン開始URLに遷移します。新規登録、招待承諾後、パスワード再設定後の遷移先も個別に設定できます。
 - 既定のコールバックを使う場合、アプリは通常の認可コードフローのパラメーター（`response_type=code`、PKCE、state、nonce等）を `GET <issuer>/sign-in/start` に渡せます。`redirect_uri` を省略すると登録済みの既定値を補い、通常の `/auth` に転送します。アプリはコード交換時も同じURLを使用します。直接 `/auth` に送る場合は従来どおり `redirect_uri` が必須です。
 - `GET <issuer>/session/end` に `client_id` を指定し、`post_logout_redirect_uri` を省略した場合は登録済みの既定のログアウト後URLが使われます。明示したURLには従来どおり完全一致の検証が必要です。
@@ -164,7 +164,7 @@ IdP自体のstg版とprod版を運用する場合は、版ごとに管理画面�
 
 ### セッション終了
 
-ユーザーの「セッション終了」でIdPのセッションとトークンを失効させます。接続アプリが自身でセッションを発行する場合は、`openid aiquis.session` スコープで発行されたアクセストークンをサーバー側で暗号化して保持し、`POST /token/introspection` で状態を確認できます。このスコープの既定の有効期間は1時間です。アプリごとの期限が優先されます。登録済みクライアント自身のトークンだけを照会できます。接続アプリは無効または照会失敗時にアクセスを拒否します。
+ユーザーの「セッション終了」でIdPのセッションとトークンを失効させます。接続アプリが自身でセッションを発行する場合は、`openid felix.session` スコープで発行されたアクセストークンをサーバー側で暗号化して保持し、`POST /token/introspection` で状態を確認できます。このスコープの既定の有効期間は1時間です。アプリごとの期限が優先されます。登録済みクライアント自身のトークンだけを照会できます。接続アプリは無効または照会失敗時にアクセスを拒否します。
 
 ## Node.js SDK
 
@@ -205,38 +205,21 @@ APIと運用スクリプトはNode.jsで `.ts` を直接実行します。相対
 
 `docker build -t felix-idp:0.1.0 .` で単独のイメージを作成できます。本番ではリバースプロキシにTLSを設定し、`IDP_ISSUER` に顧客ごとの固定HTTPS URLを指定します。プロキシは元の `Host` を転送し、IdPのリッスンポートは内部ネットワークに配置します。
 
-顧客環境ごとにDBの `aiquis_idp` スキーマ、クライアント設定、秘密鍵を用意します。署名鍵とCookie署名鍵は `IDP_KEYS_FILE` が指すファイルをコンテナから読み取り可能なシークレットとしてマウントします。イメージ更新時もDB、署名鍵、`IDP_CONFIG_ENCRYPTION_KEY`、Issuer URLを引き継ぎ、初回の切り替えは下記の手順に従い、以降は起動前に `npm run db:deploy` を実行します。
+顧客環境ごとにDBの `felix_idp` スキーマ、クライアント設定、秘密鍵を用意します。署名鍵とCookie署名鍵は `IDP_KEYS_FILE` が指すファイルをコンテナから読み取り可能なシークレットとしてマウントします。イメージ更新時もDB、署名鍵、`IDP_CONFIG_ENCRYPTION_KEY`、Issuer URLを引き継ぎ、初回の切り替えは下記の手順に従い、以降は起動前に `npm run db:deploy` を実行します。
 
-### 既存DBの移行
+### Felix IdP の初期化
 
-> **配信機能の廃止を含む更新**　移行 `20261217010000_remove_webhooks` は送信先、署名鍵、未配信イベント、配信履歴を削除します。旧版が参照するテーブルを削除するため、対象DBをバックアップし、旧版の全プロセスを停止してから `npm run db:deploy` を実行してください。直前のバージョンから無停止で更新する場合は、新版に切り替えて旧版の停止を確認した後にこの移行を適用します。適用後に旧版へ戻すには削除したテーブルの復元が必要です。
+新規DBで `npm run db:deploy` を実行し、`felix_idp` スキーマを作成します。旧版とはスキーマ名と移行履歴が異なります。旧版のDBに直接適用しても、既存ユーザーやクライアントは引き継がれません。
 
-新規DBは `npm run db:deploy` だけで初期化できます。以下は、旧18本を適用した既存DBを `20261213224000_baseline` に切り替えるときだけ実行します。統合前のバックアップを復元するときも同じ手順です。
-
-1. DBと暗号鍵をバックアップします。[統合直前の版](https://github.com/Mailboost/aiquis-idp/tree/afa68bfb8da588b9d888f5f3549c3c764fc842a6) で `npx prisma migrate status` を実行し、`20261213211000_environment_client_ids` までの18本が適用済みであることを確認します。旧スキーマ `erpboost_idp` を使っている場合や未適用分がある場合は、その版のREADMEに従って先に更新してください。
-2. 同じDBの移行ロールで、統合直前の版から以下を実行します。差分やエラーがあれば、原因を解消するまで次に進まないでください。
-
-   ```sh
-   npx prisma migrate diff --from-config-datasource --to-schema apps/api/prisma/schema.prisma --exit-code
-   ```
-
-3. 統合後の版に切り替え、同じDBに対して新しい初期マイグレーションを適用済みとして登録します。既存のテーブルには初期SQLを実行しません。旧履歴は `aiquis_idp._prisma_migrations` に残します。
-
-   ```sh
-   npx prisma migrate resolve --applied 20261213224000_baseline
-   npm run db:deploy
-   npx prisma migrate status
-   ```
-
-次回からは `npm run db:deploy` を実行します。移行ロールと実行ロールが別の環境では、実行ロールのテーブル権限も確認してください。`DashboardMember` と `ManagedEnvironment` はSELECT・INSERT・UPDATE、`DashboardSession` はSELECT・INSERT・DELETE、`DashboardEmailCode` はSELECT・INSERT・UPDATE・DELETEを使用します。
+移行ロールと実行ロールが別の環境では、実行ロールのテーブル権限も確認してください。`DashboardMember` と `ManagedEnvironment` はSELECT・INSERT・UPDATE、`DashboardSession` はSELECT・INSERT・DELETE、`DashboardEmailCode` はSELECT・INSERT・UPDATE・DELETEを使用します。
 
 組織を管理する実行ロールには、`CustomerOrganization` の作成・参照に加え、詳細・メタデータ・認証設定の更新と空の組織の削除が必要です。外部ユーザーの所属を変更するには、`CustomerOrganizationExternalMember` の `role`・`customRoleSlug`・`inactiveAt` も更新できるようにします。既存の書き込み用ロールには `20261216065500_organization_runtime_privileges` で対象列の権限を追加します。独自のロールを使う場合は、同じ列の権限を `has_column_privilege` で確認してください。
 
-旧名称の環境から更新する場合、新しいSDKは `openid aiquis.session` を要求します。旧版のSDK向けに `erpboost.session` も受け付けます。ブラウザの管理画面用Cookieは新しい名前で発行するため、切り替え後は再ログインしてください。
+旧名称の環境から更新する場合、新しいSDKは `openid felix.session` を要求します。旧版のSDK向けに `erpboost.session` も受け付けます。ブラウザの管理画面用Cookieは新しい名前で発行するため、切り替え後は再ログインしてください。
 
 ### 更新・復元
 
-1. IdP設定を変更する前に、`pg_dump --format=custom --schema=aiquis_idp --file=idp.dump "$DIRECT_URL"` でスキーマと移行履歴を退避します。接続文字列は移行ロールのものを使います。
+1. IdP設定を変更する前に、`pg_dump --format=custom --schema=felix_idp --file=idp.dump "$DIRECT_URL"` でスキーマと移行履歴を退避します。接続文字列は移行ロールのものを使います。
 2. 署名鍵とCookie鍵の入った `IDP_KEYS_FILE`、`IDP_CONFIG_ENCRYPTION_KEY`、Issuer、配備設定を、復元可能なシークレットストアに保管します。
 3. 復元演習は空の専用データベースで `pg_restore --exit-on-error --single-transaction --dbname="$RESTORE_DATABASE_URL" idp.dump` を実行します。元のIssuerと鍵を用意し、統合前のバックアップなら上記の移行手順を、統合後なら `npm run db:deploy` を実行してから新しいイメージを起動します。
 4. DiscoveryとJWKS、既存のクライアント・メール設定、ログインを確認します。運用ロールを別にしている環境では、復元時に所有者と最小権限も確認します。
@@ -275,7 +258,7 @@ npm run db:deploy
 
 ## 接続アプリの全端末ログアウト
 
-サーバー側のSDKで `logoutEverywhere(accessToken)` を呼びます。内部では `POST /api/v1/logout` に aiquis.session スコープ付きの本人のアクセストークンを Bearer で渡します。成功時は204、失効済みや対象外のトークンは401です。全クライアントの本人のIdPセッション・認可コード・トークンを失効させます。各アプリは保護対象のリクエストごとに `isSessionActive` を呼び、無効なら独自セッションを削除してください。アプリ側の実装例は [sdk/examples/lifecycle.mts](sdk/examples/lifecycle.mts) にあります。
+サーバー側のSDKで `logoutEverywhere(accessToken)` を呼びます。内部では `POST /api/v1/logout` に felix.session スコープ付きの本人のアクセストークンを Bearer で渡します。成功時は204、失効済みや対象外のトークンは401です。全クライアントの本人のIdPセッション・認可コード・トークンを失効させます。各アプリは保護対象のリクエストごとに `isSessionActive` を呼び、無効なら独自セッションを削除してください。アプリ側の実装例は [sdk/examples/lifecycle.mts](sdk/examples/lifecycle.mts) にあります。
 
 ## 所属ロールとアクセス制御
 
@@ -290,7 +273,7 @@ ERPサーバーの接続アプリを登録し、IdPに次の設定を追加し�
 
 ```env
 AI_GATEWAY_CLIENTS=https://idp.example.com/user_management/client_0123456789abcdef0123456789abcdef|example-app
-OAUTH_AUDIENCE=aiquis-ai-gateway
+OAUTH_AUDIENCE=felix-ai-gateway
 ```
 
 `AI_GATEWAY_CLIENTS` は「環境のIssuer（末尾のスラッシュなし）|ERPの接続アプリのClient ID」をカンマで区切ります。Gatewayの `OAUTH_ISSUER` はこのIssuer、`OAUTH_AUDIENCE` は両サービスで同じ値にします。

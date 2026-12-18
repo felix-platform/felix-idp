@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["aiquis_idp"]
+  schemas  = ["felix_idp"]
 }
 
 // Display data only. OIDC records remain the sole authority for session validity.
@@ -23,7 +23,7 @@ model SessionHistory {
 
   @@id([environmentId, subject, startedAt, sessionHash])
   @@index([expiresAt])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model OidcRecord {
@@ -43,7 +43,7 @@ model OidcRecord {
   @@index([environmentId, kind, grantId])
   @@index([environmentId, kind, uid])
   @@index([environmentId, kind, userCode])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model ExternalLogin {
@@ -59,7 +59,7 @@ model ExternalLogin {
 
   @@index([expiresAt])
   @@index([environmentId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model PasswordAccount {
@@ -98,7 +98,7 @@ model PasswordAccount {
   @@unique([environmentId, googleIdentity])
   @@unique([environmentId, credentialId])
   @@unique([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model AdminSession {
@@ -113,7 +113,7 @@ model AdminSession {
   @@index([accountId])
   @@index([expiresAt])
   @@index([environmentId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model DashboardMember {
@@ -137,7 +137,7 @@ model DashboardMember {
   sessions          DashboardSession[]
   emailCodes        DashboardEmailCode[]
 
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model DashboardSession {
@@ -156,7 +156,7 @@ model DashboardSession {
 
   @@index([memberId])
   @@index([expiresAt])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model DashboardEmailCode {
@@ -175,7 +175,7 @@ model DashboardEmailCode {
 
   @@index([accountId])
   @@index([expiresAt])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model ExternalAccount {
@@ -205,14 +205,14 @@ model ExternalAccount {
 
   @@unique([environmentId, credentialId])
   @@unique([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 enum OrganizationRole {
   member
   admin
 
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 enum AccessMode {
@@ -220,7 +220,7 @@ enum AccessMode {
   members
   admins
 
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model ClientOrganization {
@@ -234,7 +234,7 @@ model ClientOrganization {
   @@id([clientId, organizationId])
   @@index([organizationId])
   @@index([environmentId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model OidcClient {
@@ -265,7 +265,7 @@ model OidcClient {
   environmentReadAccess Boolean  @default(false)
 
   @@unique([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model EnvironmentApiKey {
@@ -278,7 +278,7 @@ model EnvironmentApiKey {
   createdAt DateTime @default(now())
 
   @@index([environmentId, createdAt, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model OrganizationIdentity {
@@ -293,7 +293,7 @@ model OrganizationIdentity {
   subject String @unique
   @@unique([organizationId, externalId])
   @@unique([organizationId, email])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model OrganizationGroup {
@@ -307,7 +307,7 @@ model OrganizationGroup {
   role OrganizationRole @default(member)
   @@unique([organizationId, externalId])
   @@unique([organizationId, displayName])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model CustomerOrganization {
@@ -341,7 +341,7 @@ model CustomerOrganization {
   @@index([environmentId, createdAt, id])
   @@unique([environmentId, externalId])
   @@unique([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model UserInvitation {
@@ -365,7 +365,7 @@ model UserInvitation {
 
   @@index([environmentId, createdAt, id])
   @@index([environmentId, email, organizationId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model CustomerOrganizationMember {
@@ -386,7 +386,7 @@ model CustomerOrganizationMember {
   @@id([organizationId, accountId])
   @@index([accountId])
   @@index([environmentId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model CustomerOrganizationExternalMember {
@@ -407,7 +407,7 @@ model CustomerOrganizationExternalMember {
   @@id([organizationId, accountId])
   @@index([accountId])
   @@index([environmentId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model LoginMethod {
@@ -421,7 +421,7 @@ model LoginMethod {
   version      String  @default(uuid())
 
   @@id([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model EmailLoginCode {
@@ -441,7 +441,7 @@ model EmailLoginCode {
 
   @@index([expiresAt])
   @@id([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model SmtpSettings {
@@ -455,7 +455,7 @@ model SmtpSettings {
   from     String
 
   @@id([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model GraphMailSettings {
@@ -470,7 +470,7 @@ model GraphMailSettings {
   version      String  @default(uuid())
 
   @@id([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model EmailProviderSettings {
@@ -486,7 +486,7 @@ model EmailProviderSettings {
 
   @@unique([environmentId, activeSlot])
   @@id([environmentId, id])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model AuditEvent {
@@ -500,7 +500,7 @@ model AuditEvent {
 
   @@index([environmentId, createdAt, id])
   @@index([environmentId, actor, createdAt])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model ConsoleOrganization {
@@ -508,7 +508,7 @@ model ConsoleOrganization {
   name     String           @unique
   projects ConsoleProject[]
 
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model ConsoleProject {
@@ -520,14 +520,14 @@ model ConsoleProject {
   managedEnvironments ManagedEnvironment[]
 
   @@unique([organizationId, name])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 enum ConsoleEnvironmentKind {
   production
   nonproduction
 
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model ConsoleEnvironment {
@@ -538,7 +538,7 @@ model ConsoleEnvironment {
   project   ConsoleProject @relation(fields: [projectId], references: [id])
 
   @@unique([projectId, name])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model DirectoryUser {
@@ -551,7 +551,7 @@ model DirectoryUser {
 
   @@unique([environmentId, externalId])
   @@unique([environmentId, accountId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model SamlCacheEntry {
@@ -564,7 +564,7 @@ model SamlCacheEntry {
 
   @@index([flow, expiresAt])
   @@index([environmentId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model IpAllowlist {
@@ -575,7 +575,7 @@ model IpAllowlist {
   networks String[] @default([])
 
   @@id([environmentId, scope])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 // The original issuer keeps its stable ID and all existing foreign keys.
@@ -616,7 +616,7 @@ model ManagedEnvironment {
   ipAllowlistRows IpAllowlist[]
 
   @@unique([projectId, name])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model CustomRole {
@@ -632,7 +632,7 @@ model CustomRole {
 
   @@id([organizationId, slug])
   @@index([environmentId, organizationId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 // A user key belongs to a specific membership and disappears on removal.
@@ -662,7 +662,7 @@ model ScopedApiKey {
   @@index([environmentId, organizationId, createdAt])
   @@index([localAccountId, organizationId])
   @@index([externalAccountId, organizationId])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 model ApplicationSession {
@@ -676,7 +676,7 @@ model ApplicationSession {
 
   @@id([environmentId, clientId, sessionUid])
   @@index([expiresAt])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }
 
 // Delivery metadata only. A new invite may predate the account itself.
@@ -692,5 +692,5 @@ model UserMailEvent {
 
   @@index([environmentId, subject, createdAt])
   @@index([environmentId, recipient, createdAt])
-  @@schema("aiquis_idp")
+  @@schema("felix_idp")
 }

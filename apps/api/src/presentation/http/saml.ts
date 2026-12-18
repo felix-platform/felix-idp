@@ -16,7 +16,7 @@ export function registerSaml(app: Hono<HttpEnv>, { samlLogin, issuer, getInterac
   finishLogin(c: HttpContext, interaction: Interaction, accountId: string): Promise<Response>;
 }) {
   const secure = issuer.protocol === "https:";
-  const cookie = (secure ? "__Host-aiquis-idp-saml" : "aiquis-idp-saml") + issuerCookieSuffix(issuer);
+  const cookie = (secure ? "__Host-felix-idp-saml" : "felix-idp-saml") + issuerCookieSuffix(issuer);
   const options = { path: "/", secure, httpOnly: true, sameSite: secure ? "None" : "Lax", maxAge: samlLifetimeMs / 1000 } as const;
   const loginUrl = issuerPath(issuer) + "/sign-in";
   const error = (c: HttpContext) => c.redirect(loginUrl + "?error=provider", 303);

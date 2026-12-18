@@ -2,7 +2,7 @@ import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-rout
 import { dashboardPath, dashboardSignInComplete } from "../../api/src/domain/dashboard-paths";
 import { adminSearch } from "./admin-search";
 
-const pageKey = "aiquis:dashboard-return";
+const pageKey = "felix:dashboard-return";
 const lifetime = 10 * 60 * 1000;
 
 // Keep only recognized dashboard state in this tab. Never pass a return URL to the provider.

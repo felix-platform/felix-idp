@@ -103,7 +103,7 @@ export async function listAccounts(db: Transaction, offset: number, search = "",
   const excluded = directory?.excludeOrganization;
   const entitled = Prisma.sql`membership."inactiveAt" IS NULL AND (NOT org."requireSso" OR
     (accounts."provider" = 'saml' AND org."signingCertificate" IS NOT NULL AND EXISTS (
-      SELECT 1 FROM "aiquis_idp"."OrganizationIdentity" identity
+      SELECT 1 FROM "felix_idp"."OrganizationIdentity" identity
       WHERE identity."environmentId" = org."environmentId" AND identity."organizationId" = org.id
       AND identity.subject = accounts.id AND identity.active)))`;
   return db.$queryRaw<AccountRow[]>`
@@ -120,19 +120,19 @@ export async function listAccounts(db: Transaction, offset: number, search = "",
         directory."accountId" IS NOT NULL AS "directoryManaged", NULL::bytea AS "avatar",
         account."firstName", account."lastName", account."externalId", account."metadata",
         account."totp" IS NOT NULL AS "hasTotp", account."credentialId" IS NOT NULL AS "hasPasskey", account."passwordHash" IS NOT NULL AS "hasPassword"
-      FROM "aiquis_idp"."PasswordAccount" account
-      LEFT JOIN "aiquis_idp"."DirectoryUser" directory ON directory."accountId" = account."id" AND directory."environmentId" = account."environmentId"
+      FROM "felix_idp"."PasswordAccount" account
+      LEFT JOIN "felix_idp"."DirectoryUser" directory ON directory."accountId" = account."id" AND directory."environmentId" = account."environmentId"
       WHERE NOT account."isAdmin" AND account."environmentId" = ${db.$environmentId}
       UNION ALL
       SELECT "id", "email", COALESCE(NULLIF(concat_ws(' ', "firstName", "lastName"), ''), "name"),
         "provider", "disabledAt", "createdAt", NULL::text AS "localId", false, "avatar",
         "firstName", "lastName", "externalId", "metadata", "totp" IS NOT NULL, "credentialId" IS NOT NULL, false
-      FROM "aiquis_idp"."ExternalAccount" WHERE "environmentId" = ${db.$environmentId}
+      FROM "felix_idp"."ExternalAccount" WHERE "environmentId" = ${db.$environmentId}
     ) AS accounts
     ${directory ? Prisma.sql`
       CROSS JOIN LATERAL (
         SELECT COUNT(*)::double precision AS "signInCount", MAX(events."createdAt") AS "lastSignInAt"
-        FROM "aiquis_idp"."AuditEvent" events
+        FROM "felix_idp"."AuditEvent" events
         WHERE events."environmentId" = ${db.$environmentId} AND events."actor" = accounts."id" AND events."action" = 'app.sign_in'
       ) activity
       CROSS JOIN LATERAL (
@@ -143,8 +143,8 @@ export async function listAccounts(db: Transaction, offset: number, search = "",
             ${directory.dashboard ? Prisma.sql`'canUseKey', ${entitled},` : Prisma.empty}
             ${directory.dashboard && directory.subject ? Prisma.sql`'joinedAt', membership."joinedAt",
             'groups', ARRAY(
-              SELECT g."displayName" FROM "aiquis_idp"."OrganizationIdentity" i
-              JOIN "aiquis_idp"."OrganizationGroup" g ON g."environmentId" = i."environmentId"
+              SELECT g."displayName" FROM "felix_idp"."OrganizationIdentity" i
+              JOIN "felix_idp"."OrganizationGroup" g ON g."environmentId" = i."environmentId"
                 AND g."organizationId" = i."organizationId" AND i.id = ANY(g.members)
               WHERE i."environmentId" = org."environmentId" AND i."organizationId" = org.id
                 AND i.subject = accounts.id ORDER BY g."displayName"
@@ -152,15 +152,15 @@ export async function listAccounts(db: Transaction, offset: number, search = "",
             'roleName', custom."name",
             'permissions', COALESCE(custom."permissions", ARRAY[]::text[])) ORDER BY lower(org."name"), org."id"
         ), '[]'::jsonb) AS organizations
-        FROM "aiquis_idp"."CustomerOrganization" org
+        FROM "felix_idp"."CustomerOrganization" org
         JOIN (
-          SELECT "organizationId", "role", "customRoleSlug", "inactiveAt", "joinedAt" FROM "aiquis_idp"."CustomerOrganizationMember"
+          SELECT "organizationId", "role", "customRoleSlug", "inactiveAt", "joinedAt" FROM "felix_idp"."CustomerOrganizationMember"
           WHERE "environmentId" = ${db.$environmentId} AND "accountId" = accounts."localId"
           UNION ALL
-          SELECT "organizationId", "role", "customRoleSlug", "inactiveAt", "joinedAt" FROM "aiquis_idp"."CustomerOrganizationExternalMember"
+          SELECT "organizationId", "role", "customRoleSlug", "inactiveAt", "joinedAt" FROM "felix_idp"."CustomerOrganizationExternalMember"
           WHERE "environmentId" = ${db.$environmentId} AND accounts."localId" IS NULL AND "accountId" = accounts."id"
         ) membership ON membership."organizationId" = org."id" AND org."environmentId" = ${db.$environmentId}
-        LEFT JOIN "aiquis_idp"."CustomRole" custom ON custom."environmentId" = org."environmentId"
+        LEFT JOIN "felix_idp"."CustomRole" custom ON custom."environmentId" = org."environmentId"
           AND custom."organizationId" = org.id AND custom.slug = membership."customRoleSlug"
         ${directory.dashboard ? Prisma.empty : Prisma.sql`WHERE ${entitled}`}
       ) affiliations
@@ -217,5 +217,5 @@ export async function removeOrganizationMember(tx: Transaction, subject: string,
 }
 
 export function lockAdminAccounts(client: Transaction) {
-  return client.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('aiquis_idp_admin_accounts'))`;
+  return client.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('felix_idp_admin_accounts'))`;
 }

@@ -2,7 +2,7 @@ import { useSearch } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useState } from "react";
 
 export const ListViewer = createContext("");
-const prefix = "aiquis:directory:";
+const prefix = "felix:directory:";
 const lifetime = 8 * 60 * 60 * 1000;
 type Position = { text: string; term: string; page: number; scope: string };
 const reset = (scope: string): Position => ({ text: "", term: "", page: 1, scope });

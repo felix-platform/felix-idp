@@ -2,7 +2,7 @@ BEGIN;
 SET LOCAL lock_timeout = '5s';
 
 -- AlterTable
-ALTER TABLE "aiquis_idp"."OidcClient" ADD COLUMN     "accessTokenSeconds" INTEGER,
+ALTER TABLE "felix_idp"."OidcClient" ADD COLUMN     "accessTokenSeconds" INTEGER,
 ADD COLUMN     "allowedOrigins" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
 ADD COLUMN     "idleTimeoutSeconds" INTEGER,
 ADD COLUMN     "initiateLoginUrl" TEXT,
@@ -13,22 +13,22 @@ ADD COLUMN     "signOutRedirectUris" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
 ADD COLUMN     "signUpUrl" TEXT;
 
 -- AlterTable
-ALTER TABLE "aiquis_idp"."CustomerOrganization" ADD COLUMN     "jitEnabled" BOOLEAN NOT NULL DEFAULT false,
+ALTER TABLE "felix_idp"."CustomerOrganization" ADD COLUMN     "jitEnabled" BOOLEAN NOT NULL DEFAULT false,
 ADD COLUMN     "requireSso" BOOLEAN NOT NULL DEFAULT false;
 
 -- AlterTable
-ALTER TABLE "aiquis_idp"."UserInvitation" ADD COLUMN     "clientId" TEXT;
+ALTER TABLE "felix_idp"."UserInvitation" ADD COLUMN     "clientId" TEXT;
 
 -- AlterTable
-ALTER TABLE "aiquis_idp"."CustomerOrganizationMember" ADD COLUMN     "customRoleSlug" VARCHAR(64),
+ALTER TABLE "felix_idp"."CustomerOrganizationMember" ADD COLUMN     "customRoleSlug" VARCHAR(64),
 ADD COLUMN     "inactiveAt" TIMESTAMPTZ(3);
 
 -- AlterTable
-ALTER TABLE "aiquis_idp"."CustomerOrganizationExternalMember" ADD COLUMN     "customRoleSlug" VARCHAR(64),
+ALTER TABLE "felix_idp"."CustomerOrganizationExternalMember" ADD COLUMN     "customRoleSlug" VARCHAR(64),
 ADD COLUMN     "inactiveAt" TIMESTAMPTZ(3);
 
 -- CreateTable
-CREATE TABLE "aiquis_idp"."CustomRole" (
+CREATE TABLE "felix_idp"."CustomRole" (
     "environmentId" TEXT NOT NULL DEFAULT 'default',
     "organizationId" TEXT NOT NULL,
     "slug" VARCHAR(64) NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE "aiquis_idp"."CustomRole" (
 );
 
 -- CreateTable
-CREATE TABLE "aiquis_idp"."ScopedApiKey" (
+CREATE TABLE "felix_idp"."ScopedApiKey" (
     "environmentId" TEXT NOT NULL DEFAULT 'default',
     "id" TEXT NOT NULL,
     "clientId" TEXT,
@@ -61,7 +61,7 @@ CREATE TABLE "aiquis_idp"."ScopedApiKey" (
 );
 
 -- CreateTable
-CREATE TABLE "aiquis_idp"."ApplicationSession" (
+CREATE TABLE "felix_idp"."ApplicationSession" (
     "environmentId" TEXT NOT NULL DEFAULT 'default',
     "clientId" TEXT NOT NULL,
     "sessionUid" TEXT NOT NULL,
@@ -73,7 +73,7 @@ CREATE TABLE "aiquis_idp"."ApplicationSession" (
 );
 
 -- CreateTable
-CREATE TABLE "aiquis_idp"."UserMailEvent" (
+CREATE TABLE "felix_idp"."UserMailEvent" (
     "environmentId" TEXT NOT NULL DEFAULT 'default',
     "id" TEXT NOT NULL,
     "subject" TEXT,
@@ -86,85 +86,85 @@ CREATE TABLE "aiquis_idp"."UserMailEvent" (
 );
 
 -- CreateIndex
-CREATE INDEX "CustomRole_environmentId_organizationId_idx" ON "aiquis_idp"."CustomRole"("environmentId", "organizationId");
+CREATE INDEX "CustomRole_environmentId_organizationId_idx" ON "felix_idp"."CustomRole"("environmentId", "organizationId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ScopedApiKey_tokenHash_key" ON "aiquis_idp"."ScopedApiKey"("tokenHash");
+CREATE UNIQUE INDEX "ScopedApiKey_tokenHash_key" ON "felix_idp"."ScopedApiKey"("tokenHash");
 
 -- CreateIndex
-CREATE INDEX "ScopedApiKey_environmentId_clientId_createdAt_idx" ON "aiquis_idp"."ScopedApiKey"("environmentId", "clientId", "createdAt");
+CREATE INDEX "ScopedApiKey_environmentId_clientId_createdAt_idx" ON "felix_idp"."ScopedApiKey"("environmentId", "clientId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "ScopedApiKey_environmentId_organizationId_createdAt_idx" ON "aiquis_idp"."ScopedApiKey"("environmentId", "organizationId", "createdAt");
+CREATE INDEX "ScopedApiKey_environmentId_organizationId_createdAt_idx" ON "felix_idp"."ScopedApiKey"("environmentId", "organizationId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "ScopedApiKey_localAccountId_organizationId_idx" ON "aiquis_idp"."ScopedApiKey"("localAccountId", "organizationId");
+CREATE INDEX "ScopedApiKey_localAccountId_organizationId_idx" ON "felix_idp"."ScopedApiKey"("localAccountId", "organizationId");
 
 -- CreateIndex
-CREATE INDEX "ScopedApiKey_externalAccountId_organizationId_idx" ON "aiquis_idp"."ScopedApiKey"("externalAccountId", "organizationId");
+CREATE INDEX "ScopedApiKey_externalAccountId_organizationId_idx" ON "felix_idp"."ScopedApiKey"("externalAccountId", "organizationId");
 
 -- CreateIndex
-CREATE INDEX "ApplicationSession_expiresAt_idx" ON "aiquis_idp"."ApplicationSession"("expiresAt");
+CREATE INDEX "ApplicationSession_expiresAt_idx" ON "felix_idp"."ApplicationSession"("expiresAt");
 
 -- CreateIndex
-CREATE INDEX "UserMailEvent_environmentId_subject_createdAt_idx" ON "aiquis_idp"."UserMailEvent"("environmentId", "subject", "createdAt");
+CREATE INDEX "UserMailEvent_environmentId_subject_createdAt_idx" ON "felix_idp"."UserMailEvent"("environmentId", "subject", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "UserMailEvent_environmentId_recipient_createdAt_idx" ON "aiquis_idp"."UserMailEvent"("environmentId", "recipient", "createdAt");
+CREATE INDEX "UserMailEvent_environmentId_recipient_createdAt_idx" ON "felix_idp"."UserMailEvent"("environmentId", "recipient", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "UserInvitation_environmentId_clientId_idx" ON "aiquis_idp"."UserInvitation"("environmentId", "clientId");
+CREATE INDEX "UserInvitation_environmentId_clientId_idx" ON "felix_idp"."UserInvitation"("environmentId", "clientId");
 
 -- CreateIndex
-CREATE INDEX "CustomerOrganizationMember_organizationId_customRoleSlug_idx" ON "aiquis_idp"."CustomerOrganizationMember"("organizationId", "customRoleSlug");
+CREATE INDEX "CustomerOrganizationMember_organizationId_customRoleSlug_idx" ON "felix_idp"."CustomerOrganizationMember"("organizationId", "customRoleSlug");
 
 -- CreateIndex
-CREATE INDEX "CustomerOrganizationExternalMember_organizationId_customRol_idx" ON "aiquis_idp"."CustomerOrganizationExternalMember"("organizationId", "customRoleSlug");
+CREATE INDEX "CustomerOrganizationExternalMember_organizationId_customRol_idx" ON "felix_idp"."CustomerOrganizationExternalMember"("organizationId", "customRoleSlug");
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."UserInvitation" ADD CONSTRAINT "UserInvitation_environmentId_clientId_fkey" FOREIGN KEY ("environmentId", "clientId") REFERENCES "aiquis_idp"."OidcClient"("environmentId", "id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."UserInvitation" ADD CONSTRAINT "UserInvitation_environmentId_clientId_fkey" FOREIGN KEY ("environmentId", "clientId") REFERENCES "felix_idp"."OidcClient"("environmentId", "id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."CustomerOrganizationMember" ADD CONSTRAINT "CustomerOrganizationMember_organizationId_customRoleSlug_fkey" FOREIGN KEY ("organizationId", "customRoleSlug") REFERENCES "aiquis_idp"."CustomRole"("organizationId", "slug") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."CustomerOrganizationMember" ADD CONSTRAINT "CustomerOrganizationMember_organizationId_customRoleSlug_fkey" FOREIGN KEY ("organizationId", "customRoleSlug") REFERENCES "felix_idp"."CustomRole"("organizationId", "slug") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."CustomerOrganizationExternalMember" ADD CONSTRAINT "CustomerOrganizationExternalMember_organizationId_customRo_fkey" FOREIGN KEY ("organizationId", "customRoleSlug") REFERENCES "aiquis_idp"."CustomRole"("organizationId", "slug") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."CustomerOrganizationExternalMember" ADD CONSTRAINT "CustomerOrganizationExternalMember_organizationId_customRo_fkey" FOREIGN KEY ("organizationId", "customRoleSlug") REFERENCES "felix_idp"."CustomRole"("organizationId", "slug") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."CustomRole" ADD CONSTRAINT "CustomRole_environmentId_organizationId_fkey" FOREIGN KEY ("environmentId", "organizationId") REFERENCES "aiquis_idp"."CustomerOrganization"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."CustomRole" ADD CONSTRAINT "CustomRole_environmentId_organizationId_fkey" FOREIGN KEY ("environmentId", "organizationId") REFERENCES "felix_idp"."CustomerOrganization"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_environmentId_fkey" FOREIGN KEY ("environmentId") REFERENCES "aiquis_idp"."ManagedEnvironment"("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_environmentId_fkey" FOREIGN KEY ("environmentId") REFERENCES "felix_idp"."ManagedEnvironment"("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_environmentId_clientId_fkey" FOREIGN KEY ("environmentId", "clientId") REFERENCES "aiquis_idp"."OidcClient"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_environmentId_clientId_fkey" FOREIGN KEY ("environmentId", "clientId") REFERENCES "felix_idp"."OidcClient"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_environmentId_organizationId_fkey" FOREIGN KEY ("environmentId", "organizationId") REFERENCES "aiquis_idp"."CustomerOrganization"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_environmentId_organizationId_fkey" FOREIGN KEY ("environmentId", "organizationId") REFERENCES "felix_idp"."CustomerOrganization"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_organizationId_localAccountId_fkey" FOREIGN KEY ("organizationId", "localAccountId") REFERENCES "aiquis_idp"."CustomerOrganizationMember"("organizationId", "accountId") ON DELETE CASCADE ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_organizationId_localAccountId_fkey" FOREIGN KEY ("organizationId", "localAccountId") REFERENCES "felix_idp"."CustomerOrganizationMember"("organizationId", "accountId") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_organizationId_externalAccountId_fkey" FOREIGN KEY ("organizationId", "externalAccountId") REFERENCES "aiquis_idp"."CustomerOrganizationExternalMember"("organizationId", "accountId") ON DELETE CASCADE ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_organizationId_externalAccountId_fkey" FOREIGN KEY ("organizationId", "externalAccountId") REFERENCES "felix_idp"."CustomerOrganizationExternalMember"("organizationId", "accountId") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."ApplicationSession" ADD CONSTRAINT "ApplicationSession_environmentId_clientId_fkey" FOREIGN KEY ("environmentId", "clientId") REFERENCES "aiquis_idp"."OidcClient"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."ApplicationSession" ADD CONSTRAINT "ApplicationSession_environmentId_clientId_fkey" FOREIGN KEY ("environmentId", "clientId") REFERENCES "felix_idp"."OidcClient"("environmentId", "id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "aiquis_idp"."UserMailEvent" ADD CONSTRAINT "UserMailEvent_environmentId_fkey" FOREIGN KEY ("environmentId") REFERENCES "aiquis_idp"."ManagedEnvironment"("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "felix_idp"."UserMailEvent" ADD CONSTRAINT "UserMailEvent_environmentId_fkey" FOREIGN KEY ("environmentId") REFERENCES "felix_idp"."ManagedEnvironment"("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 
 -- The original connection already allowed signed Entra identities on first sign-in.
-UPDATE "aiquis_idp"."CustomerOrganization" SET "jitEnabled" = true WHERE "originConnection" IS TRUE;
-ALTER TABLE "aiquis_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_owner" CHECK (
+UPDATE "felix_idp"."CustomerOrganization" SET "jitEnabled" = true WHERE "originConnection" IS TRUE;
+ALTER TABLE "felix_idp"."ScopedApiKey" ADD CONSTRAINT "ScopedApiKey_owner" CHECK (
   num_nonnulls("clientId", "organizationId") = 1
   AND num_nonnulls("localAccountId", "externalAccountId") <= 1
   AND ("organizationId" IS NOT NULL OR ("localAccountId" IS NULL AND "externalAccountId" IS NULL))
 );
-ALTER TABLE "aiquis_idp"."CustomerOrganizationMember" ADD CONSTRAINT "local_custom_role_base" CHECK ("customRoleSlug" IS NULL OR role = 'member');
-ALTER TABLE "aiquis_idp"."CustomerOrganizationExternalMember" ADD CONSTRAINT "external_custom_role_base" CHECK ("customRoleSlug" IS NULL OR role = 'member');
-ALTER TABLE "aiquis_idp"."OidcClient" ADD CONSTRAINT "session_bounds" CHECK (
+ALTER TABLE "felix_idp"."CustomerOrganizationMember" ADD CONSTRAINT "local_custom_role_base" CHECK ("customRoleSlug" IS NULL OR role = 'member');
+ALTER TABLE "felix_idp"."CustomerOrganizationExternalMember" ADD CONSTRAINT "external_custom_role_base" CHECK ("customRoleSlug" IS NULL OR role = 'member');
+ALTER TABLE "felix_idp"."OidcClient" ADD CONSTRAINT "session_bounds" CHECK (
   "maxSessionSeconds" BETWEEN 300 AND 2592000
   AND "idleTimeoutSeconds" BETWEEN 60 AND "maxSessionSeconds"
   AND "accessTokenSeconds" BETWEEN 60 AND LEAST("maxSessionSeconds", 86400)
@@ -175,15 +175,15 @@ DECLARE
     role_name text;
 BEGIN
     FOREACH resource IN ARRAY ARRAY['CustomRole', 'ScopedApiKey', 'UserMailEvent', 'ApplicationSession'] LOOP
-        EXECUTE format('REVOKE ALL ON "aiquis_idp".%I FROM PUBLIC', resource);
+        EXECUTE format('REVOKE ALL ON "felix_idp".%I FROM PUBLIC', resource);
         FOR role_name IN SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated') LOOP
-            EXECUTE format('REVOKE ALL ON "aiquis_idp".%I FROM %I', resource, role_name);
+            EXECUTE format('REVOKE ALL ON "felix_idp".%I FROM %I', resource, role_name);
         END LOOP;
         FOR role_name IN SELECT rolname FROM pg_roles
-            WHERE rolname IN ('aiquis_idp_prod_mode', 'erpboost_idp_stg', 'aiquis_idp_stg')
-            AND has_table_privilege(oid, 'aiquis_idp."OidcClient"', 'UPDATE')
+            WHERE rolname IN ('felix_idp_prod_mode', 'erpboost_idp_stg', 'felix_idp_stg')
+            AND has_table_privilege(oid, 'felix_idp."OidcClient"', 'UPDATE')
         LOOP
-            EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON "aiquis_idp".%I TO %I', resource, role_name);
+            EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON "felix_idp".%I TO %I', resource, role_name);
         END LOOP;
     END LOOP;
 END

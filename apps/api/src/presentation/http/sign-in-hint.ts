@@ -4,7 +4,7 @@ import { loginMethods } from "../../domain/login-methods.ts";
 
 // This cookie only identifies the button to highlight on this browser.
 export function signInHint(path: string, secure: boolean) {
-  const name = secure ? "__Secure-aiquis-idp-last-used" : "aiquis-idp-last-used";
+  const name = secure ? "__Secure-felix-idp-last-used" : "felix-idp-last-used";
   return {
     read(c: Context) {
       const method = getCookie(c, name);

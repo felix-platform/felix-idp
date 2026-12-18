@@ -14,7 +14,7 @@ SDKのディレクトリで `npm ci` と `npm pack` を実行します。生成�
 
 ## 0.5.0への更新
 
-先にサーバーを更新し、OIDC Discovery の `scopes_supported` に `aiquis.session` があることを確認してください。SDKはこのスコープで認可を開始し、従来の `erpboost.session` で発行されたトークンも有効期限まで確認できます。クライアントID、シークレット、コールバックURLは継続利用できます。
+先にサーバーを更新し、OIDC Discovery の `scopes_supported` に `felix.session` があることを確認してください。SDKはこのスコープで認可を開始し、従来の `erpboost.session` で発行されたトークンも有効期限まで確認できます。クライアントID、シークレット、コールバックURLは継続利用できます。
 
 ## ログイン開始
 
@@ -43,7 +43,7 @@ const { url, flow } = idp.getAuthorizationUrl();
 const result = await idp.authenticateWithCode(request.url, flow);
 ```
 
-招待を受けて初回ログイン時にユーザーを登録するアプリは、`getAuthorizationUrl({ requestInvitation: true })` で `aiquis.invitation` を追加できます。承諾時のセッションかつ招待先のクライアントでのみ、`authenticateWithCode` が検証したIDトークンから `invitation` を返します。有効期間はそのセッション内で最長1時間です。通常ログインでは省略されます。
+招待を受けて初回ログイン時にユーザーを登録するアプリは、`getAuthorizationUrl({ requestInvitation: true })` で `felix.invitation` を追加できます。承諾時のセッションかつ招待先のクライアントでのみ、`authenticateWithCode` が検証したIDトークンから `invitation` を返します。有効期間はそのセッション内で最長1時間です。通常ログインでは省略されます。
 
 - `invitation.id` をIssuer、クライアントIDと一緒に記録し、同じ招待を二重に適用しないでください。
 - `invitation.email` は承諾時に本人確認したアドレスです。既存ユーザーとの照合にはIssuer、クライアントID、`subject` の組を使います。
@@ -88,8 +88,8 @@ const clients = await idp.listApplications();
 import { FelixApi } from "@felix/idp";
 
 const api = new FelixApi({
-  issuer: process.env.AIQUIS_IDP_ISSUER!,
-  apiKey: process.env.AIQUIS_IDP_API_KEY!,
+  issuer: process.env.FELIX_IDP_ISSUER!,
+  apiKey: process.env.FELIX_IDP_API_KEY!,
 });
 const { accounts, hasMore } = await api.listUsers({ page: 1 });
 ```

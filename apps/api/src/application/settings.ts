@@ -249,7 +249,7 @@ ${url}`,
       const grants: AdapterPayload["grant_types"] = client.environmentReadAccess ? ["authorization_code", "client_credentials"] : ["authorization_code"];
       return { client_id: client.id, client_name: client.name, redirect_uris: client.redirectUris,
         post_logout_redirect_uris: client.signOutRedirectUris,
-        aiquis_policy: { maxSessionSeconds: client.maxSessionSeconds, idleTimeoutSeconds: client.idleTimeoutSeconds,
+        felix_policy: { maxSessionSeconds: client.maxSessionSeconds, idleTimeoutSeconds: client.idleTimeoutSeconds,
           accessTokenSeconds: client.accessTokenSeconds, allowedOrigins: client.allowedOrigins },
         client_secret: decrypt(`client:${id}`, client.secret),
         token_endpoint_auth_method: "client_secret_basic", grant_types: grants, response_types: ["code"] };

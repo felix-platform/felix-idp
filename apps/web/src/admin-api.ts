@@ -115,7 +115,7 @@ export async function api<T>(path: string, method = "GET", data?: object): Promi
   if (data) headers.set("Content-Type", "application/json");
   const environment = selectedEnvironment();
   if (environment && (path === "/workspace" || path === "/team/ip-allowlist/app" || path.startsWith("/environment/"))) {
-    headers.set("X-Aiquis-Environment", environment);
+    headers.set("X-Felix-Environment", environment);
   }
   const response = await fetch(`/admin/api${path}`, {
     method,

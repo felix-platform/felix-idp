@@ -59,7 +59,7 @@ function ClientEnvironment({ issuer, client, canManage, pending, setPending }: {
       const { clientId, secret } = canManage
         ? await environmentApi<ClientCredentials>(`/clients/${encodeURIComponent(client.id)}/credentials`, "POST")
         : { clientId: client.id, secret: "" };
-      await navigator.clipboard.writeText(`AIQUIS_IDP_ISSUER=${envValue(issuer)}\nAIQUIS_IDP_CLIENT_ID=${envValue(clientId)}\nAIQUIS_IDP_CLIENT_SECRET=${envValue(secret)}\n`);
+      await navigator.clipboard.writeText(`FELIX_IDP_ISSUER=${envValue(issuer)}\nFELIX_IDP_CLIENT_ID=${envValue(clientId)}\nFELIX_IDP_CLIENT_SECRET=${envValue(secret)}\n`);
       toast({ body: copyLabel + "をコピーしました。" });
     } catch (error) {
       toast({ type: "error", body: error instanceof AdminError ? error.message : copyLabel + "をコピーできませんでした。" });
@@ -77,13 +77,13 @@ function ClientEnvironment({ issuer, client, canManage, pending, setPending }: {
     </div>
     <pre className="whitespace-pre-wrap wrap-anywhere px-3 py-3 font-mono text-xs leading-relaxed"><code className="block">
       <span className="flex whitespace-nowrap" title={issuer}>
-        <span className="truncate">AIQUIS_IDP_ISSUER={issuer.slice(0, midpoint)}</span>
+        <span className="truncate">FELIX_IDP_ISSUER={issuer.slice(0, midpoint)}</span>
         <span className="flex min-w-0 justify-end overflow-hidden">
           <span className="shrink-0">{issuer.slice(midpoint)}</span>
         </span>
       </span>
-      <span className="block">AIQUIS_IDP_CLIENT_ID={client.id}</span>
-      <span className="block">AIQUIS_IDP_CLIENT_SECRET={canManage ? client.preview : ""}</span>
+      <span className="block">FELIX_IDP_CLIENT_ID={client.id}</span>
+      <span className="block">FELIX_IDP_CLIENT_SECRET={canManage ? client.preview : ""}</span>
     </code></pre>
   </div>;
 }

@@ -13,11 +13,11 @@ export async function rememberSession(db: Transaction, session: AdapterPayload, 
   // Keep the original IP and user agent through identifier rotation and SSO.
   // Account and login time disambiguate different logins using the same cookie.
   await db.$executeRaw`
-    INSERT INTO "aiquis_idp"."SessionHistory"
+    INSERT INTO "felix_idp"."SessionHistory"
       ("environmentId", subject, "sessionHash", "startedAt", "expiresAt", methods, clients, "organizationId", "ipAddress", "userAgent")
     VALUES (${db.$environmentId}, ${accountId}, ${hash}, ${new Date(loginTs * 1000)}, ${expiresAt},
       ${amr ?? []}::text[], ${clients}::text[],
-      (SELECT "organizationId" FROM "aiquis_idp"."OrganizationIdentity"
+      (SELECT "organizationId" FROM "felix_idp"."OrganizationIdentity"
         WHERE "environmentId" = ${db.$environmentId} AND subject = ${accountId}),
       ${request?.ipAddress ?? null}, ${request?.userAgent ?? null})
     ON CONFLICT ("environmentId", subject, "startedAt", "sessionHash")
@@ -39,11 +39,11 @@ export function accountSessions(db: Transaction, subject: string, offset: number
     WITH live AS (
       SELECT "expiresAt", payload, to_timestamp((payload->>'loginTs')::double precision) AS started,
         encode(sha256(convert_to(uid, 'UTF8')), 'hex') AS hash
-      FROM "aiquis_idp"."OidcRecord"
+      FROM "felix_idp"."OidcRecord"
       WHERE "environmentId" = ${db.$environmentId} AND kind = 'Session'
         AND "expiresAt" > now() - interval '30 days' AND payload->>'accountId' = ${subject}
     ), history AS (
-      SELECT * FROM "aiquis_idp"."SessionHistory"
+      SELECT * FROM "felix_idp"."SessionHistory"
       WHERE "environmentId" = ${db.$environmentId} AND subject = ${subject} AND "expiresAt" > now() - interval '30 days'
     )
     SELECT COALESCE(l."expiresAt", h."expiresAt") AS "expiresAt", COALESCE(l.started, h."startedAt") AS "createdAt",
@@ -54,7 +54,7 @@ export function accountSessions(db: Transaction, subject: string, offset: number
         THEN l.payload->'authorizations' ELSE '{}'::jsonb END))) AS clients
       ${showDevice ? Prisma.sql`, h."ipAddress", h."userAgent"` : Prisma.empty}
     FROM live l FULL JOIN history h ON l.hash = h."sessionHash" AND l.started = h."startedAt"
-    LEFT JOIN "aiquis_idp"."CustomerOrganization" org ON org."environmentId" = h."environmentId" AND org.id = h."organizationId"
+    LEFT JOIN "felix_idp"."CustomerOrganization" org ON org."environmentId" = h."environmentId" AND org.id = h."organizationId"
     ORDER BY active DESC, "createdAt" DESC NULLS LAST, "expiresAt" DESC, COALESCE(l.hash, h."sessionHash")
     LIMIT ${limit} OFFSET ${offset}
   `;

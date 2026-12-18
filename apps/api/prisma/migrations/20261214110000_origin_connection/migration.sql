@@ -1,5 +1,5 @@
 -- AlterTable
-ALTER TABLE "aiquis_idp"."CustomerOrganization" ADD COLUMN     "originConnection" BOOLEAN;
+ALTER TABLE "felix_idp"."CustomerOrganization" ADD COLUMN     "originConnection" BOOLEAN;
 
 -- CreateIndex
-CREATE UNIQUE INDEX "CustomerOrganization_originConnection_key" ON "aiquis_idp"."CustomerOrganization"("originConnection");
+CREATE UNIQUE INDEX "CustomerOrganization_originConnection_key" ON "felix_idp"."CustomerOrganization"("originConnection");

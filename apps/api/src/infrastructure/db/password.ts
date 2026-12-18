@@ -11,7 +11,7 @@ export function createPasswordRepository(db: Database, { dashboard = false } = {
     return dashboard ? client.dashboardMember.updateMany(args) : client.passwordAccount.updateMany(args);
   }
   const appOnly = dashboard ? {} : { isAdmin: false };
-  const table = dashboard ? Prisma.sql`"aiquis_idp"."DashboardMember"` : Prisma.sql`"aiquis_idp"."PasswordAccount"`;
+  const table = dashboard ? Prisma.sql`"felix_idp"."DashboardMember"` : Prisma.sql`"felix_idp"."PasswordAccount"`;
 
   return {
     async findByEmail(email: string, bootstrapOnly = false) {

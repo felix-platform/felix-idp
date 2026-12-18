@@ -31,7 +31,7 @@ export function createSignInRepository(db: Database) {
     },
     async takeExternalLogin({ state, interactionId, provider }: Pick<ExternalLogin, "state" | "interactionId" | "provider">) {
       const [attempt] = await db.$queryRaw<Pick<ExternalLogin, "nonce" | "verifier" | "configVersion" | "provider">[]>`
-        DELETE FROM "aiquis_idp"."ExternalLogin"
+        DELETE FROM "felix_idp"."ExternalLogin"
         WHERE "environmentId" = ${db.$environmentId} AND "state" = ${state} AND "interactionId" = ${interactionId}
           AND "provider" = ${provider} AND "expiresAt" > CURRENT_TIMESTAMP
         RETURNING "nonce", "verifier", "configVersion", "provider"

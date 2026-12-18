@@ -21,7 +21,7 @@ function organizationEvents(id: string) {
     OR (starts_with(e.action, 'directory.') AND e.target IN (${id}, ${"organization:" + id}))
     OR (e.action = 'app.access_policy' AND e.target = ${id})
     OR (starts_with(e.action, 'invitation.') AND EXISTS (
-      SELECT 1 FROM "aiquis_idp"."UserInvitation" i
+      SELECT 1 FROM "felix_idp"."UserInvitation" i
       WHERE i."environmentId" = e."environmentId" AND i."organizationId" = ${id} AND i.id = e.target
     ))
   )`;
@@ -38,17 +38,17 @@ function userEvents(subject: string) {
 function actorName(value: string) {
   return Prisma.sql`AND (
     EXISTS (
-      SELECT 1 FROM "aiquis_idp"."DashboardMember" m
+      SELECT 1 FROM "felix_idp"."DashboardMember" m
       WHERE (e.actor = 'member:' || m.id OR (e.action = 'admin.sign_in' AND e.actor = 'password:' || m.id))
         AND strpos(lower(concat_ws(' ', m."displayName", m.email)), lower(${value})) > 0
     )
     OR EXISTS (
-      SELECT 1 FROM "aiquis_idp"."PasswordAccount" p
+      SELECT 1 FROM "felix_idp"."PasswordAccount" p
       WHERE p."environmentId" = e."environmentId" AND e.actor = 'password:' || p.id
         AND strpos(lower(concat_ws(' ', p."firstName", p."lastName", p.email)), lower(${value})) > 0
     )
     OR EXISTS (
-      SELECT 1 FROM "aiquis_idp"."ExternalAccount" a
+      SELECT 1 FROM "felix_idp"."ExternalAccount" a
       WHERE a."environmentId" = e."environmentId" AND a.id = e.actor
         AND strpos(lower(concat_ws(' ', a.name, a."firstName", a."lastName", a.email)), lower(${value})) > 0
     )
@@ -61,7 +61,7 @@ export function resourceAuditEvents(db: Database, cursor: string | undefined, li
   if (!organization && !subject) throw new Error("A resource is required");
   return db.$queryRaw<ResourceEvent[]>`
     SELECT e.id, e."createdAt", e.action, e.actor, e.target
-    FROM "aiquis_idp"."AuditEvent" e
+    FROM "felix_idp"."AuditEvent" e
     WHERE e."environmentId" = ${db.$environmentId}
       AND ${organization ? organizationEvents(organization) : userEvents(subject!)}
       ${actor ? actorName(actor) : Prisma.empty}
@@ -72,7 +72,7 @@ export function resourceAuditEvents(db: Database, cursor: string | undefined, li
       ${from ? Prisma.sql`AND e."createdAt" >= ${from}` : Prisma.empty}
       ${to ? Prisma.sql`AND e."createdAt" < ${to}` : Prisma.empty}
       ${cursor ? Prisma.sql`AND (e."createdAt", e.id) < (
-        SELECT c."createdAt", c.id FROM "aiquis_idp"."AuditEvent" c
+        SELECT c."createdAt", c.id FROM "felix_idp"."AuditEvent" c
         WHERE c."environmentId" = ${db.$environmentId} AND c.id = ${cursor}
       )` : Prisma.empty}
     ORDER BY e."createdAt" DESC, e.id DESC LIMIT ${limit}

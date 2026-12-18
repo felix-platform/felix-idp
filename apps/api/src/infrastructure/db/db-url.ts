@@ -1,4 +1,4 @@
-export const idpSchema = "aiquis_idp";
+export const idpSchema = "felix_idp";
 
 export function idpDatabaseUrl(connectionString: string | undefined) {
   if (!connectionString) return undefined;

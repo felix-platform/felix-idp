@@ -36,7 +36,7 @@ export function createInvitationApi(service: HandlerConfig["invitationSignIn"], 
 
   async function submit(c: HttpContext, action?: "begin" | "finish") {
     const input = await readJsonObject(c) ?? {};
-    const cookie = (secure ? "__Secure-" : "") + "aiquis-invite-" + invitationHash(typeof input.token === "string" ? input.token : "").slice(0, 24);
+    const cookie = (secure ? "__Secure-" : "") + "felix-invite-" + invitationHash(typeof input.token === "string" ? input.token : "").slice(0, 24);
     const context = { address: c.get("clientIp"), binding: getCookie(c, cookie), saveSession };
     const result = action ? await service.factor(action, input, context) : await service.accept(input, context);
     if (result.step === "options") return c.json(result.options);

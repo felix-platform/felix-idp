@@ -11,7 +11,7 @@ function createCache(db: Transaction, flow: string, trust: string) {
   const key = (id: string) => hash("request", flow, id);
   function consume(lookup: string) {
     return db.$queryRaw<{ value: string }[]>`
-      DELETE FROM "aiquis_idp"."SamlCacheEntry"
+      DELETE FROM "felix_idp"."SamlCacheEntry"
       WHERE "environmentId" = ${db.$environmentId} AND "id" = ${lookup} AND "flow" = ${flow} AND "expiresAt" > CURRENT_TIMESTAMP
       RETURNING "value"
     `.then(rows => rows[0]?.value ?? null);
